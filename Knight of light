@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Elemental Knights</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+  body { background: #0d0d14; color: #fff; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; }
+  #app { width: 800px; height: 520px; background: #161622; border: 2px solid #2e2e46; border-radius: 10px; position: relative; overflow: hidden; }
+  .screen { position: absolute; inset: 0; display: none; flex-direction: column; padding: 30px; }
+  .active { display: flex; }
+  h1, h2 { text-align: center; margin-bottom: 20px; letter-spacing: 1px; }
+  button { background: #26263b; color: #fff; border: 2px solid #45456b; padding: 12px 20px; border-radius: 6px; font-size: 16px; cursor: pointer; transition: 0.15s; }
+  button:hover:not(:disabled) { background: #3b3b5c; border-color: #7c7cff; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  
+  /* Pick Starter */
+  .starter-row { display: flex; justify-content: center; gap: 30px; margin-top: 40px; }
+  .card { background: #1e1e2f; border: 2px solid #3c3c5c; border-radius: 8px; padding: 25px; width: 240px; text-align: center; }
+  .dot { width: 45px; height: 45px; border-radius: 50%; margin: 0 auto 15px; }
+
+  /* Main Menu */
+  .menu-layout { flex-direction: row; align-items: center; }
+  .sidebar { display: flex; flex-direction: column; gap: 15px; width: 200px; }
+  .sidebar button { text-align: left; }
+  .hero-preview { flex: 1; text-align: center; }
+
+  /* Grids & Lists */
+  .grid-4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; }
+  .grid-10 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-top: 15px; }
+  .back-btn { position: absolute; top: 20px; right: 20px; padding: 8px 14px; font-size: 14px; }
+  .box { background: #1e1e2f; padding: 20px; border-radius: 8px; line-height: 1.6; }
+
+  /* Game Canvas */
+  #gameScreen { padding: 0; }
+  canvas { background: #11111a; display: block; }
+  #hud { position: absolute; top: 10px; left: 15px; right: 15px; display: flex; justify-content: space-between; pointer-events: none; font-weight: bold; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- 1. PICK STARTER SCREEN -->
+  <div id="pickScreen" class="screen active">
+    <h1>Pick Your Knight</h1>
+    <div class="starter-row">
+      <div class="card">
+        <div class="dot" style="background:#ff5722"></div>
+        <h3>Knight of Fire</h3>
+        <p style="margin:10px 0 20px;font-size:14px;color:#bbb">Shoots blazing fireballs that burn foes.</p>
+        <button onclick="selectStarter('fire')">Choose Fire</button>
+      </div>
+      <div class="card">
+        <div class="dot" style="background:#00e5ff"></div>
+        <h3>Knight of Electricity</h3>
+        <p style="margin:10px 0 20px;font-size:14px;color:#bbb">Fires rapid lightning bolts.</p>
+        <button onclick="selectStarter('elec')">Choose Electricity</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. MAIN MENU -->
+  <div id="menuScreen" class="screen menu-layout">
+    <div class="sidebar">
+      <button onclick="openLevels()">1. Play</button>
+      <button onclick="openChars()">2. Characters</button>
+      <button onclick="show('howScreen')">3. How to Play</button>
+      <button onclick="show('credScreen')">4. Credits</button>
+    </div>
+    <div class="hero-preview">
+      <h2>Shadow Realm</h2>
+      <div id="activeKnightDot" class="dot" style="width:70px;height:70px"></div>
+      <p id="activeKnightName" style="font-size:18px;font-weight:bold"></p>
+      <p id="progressText" style="color:#aaa;margin-top:8px"></p>
+    </div>
+  </div>
+
+  <!-- 3. LEVEL SELECT -->
+  <div id="levelScreen" class="screen">
+    <h2>Select Level</h2>
+    <button class="back-btn" onclick="show('menuScreen')">Back</button>
+    <div id="levelGrid" class="grid-10"></div>
+  </div>
+
+  <!-- 4. CHARACTERS -->
+  <div id="charScreen" class="screen">
+    <h2>Characters</h2>
+    <button class="back-btn" onclick="show('menuScreen')">Back</button>
+    <div id="charGrid" class="grid-4"></div>
+  </div>
+
+  <!-- 5. HOW TO PLAY -->
+  <div id="howScreen" class="screen">
+    <h2>How to Play</h2>
+    <button class="back-btn" onclick="show('menuScreen')">Back</button>
+    <div class="box">
+      <p><b>Controls:</b> Move with <b>WASD</b> or <b>Arrow Keys</b>. Press <b>SPACE</b> to attack.</p><br>
+      <p><b>Knight Powers:</b></p>
+      <ul style="margin-left:20px;margin-top:5px">
+        <li><b>Fire Knight:</b> High-damage fireballs.</li>
+        <li><b>Electricity Knight:</b> Ultra-fast lightning bolts with rapid fire rate.</li>
+        <li><b>Shimmer Knight (Lvl 4):</b> Fires a 3-way prism spread shot.</li>
+        <li><b>Sun Knight (Lvl 8):</b> Fires massive solar orbs that pierce enemies.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 6. CREDITS -->
+  <div id="credScreen" class="screen">
+    <h2>Credits</h2>
+    <button class="back-btn" onclick="show('menuScreen')">Back</button>
+    <div class="box" style="text-align:center;margin-top:50px;font-size:22px">
+      <p><b>Producer</b> - Grant</p><br>
+      <p><b>Co-producer</b> - Cooper</p>
+    </div>
+  </div>
+
+  <!-- 7. GAMEPLAY -->
+  <div id="gameScreen" class="screen">
+    <div id="hud">
+      <span id="hudLevel">Level 1</span>
+      <span id="hudHp">HP: 100</span>
+      <span id="hudBoss"></span>
+    </div>
+    <canvas id="c" width="800" height="520"></canvas>
+  </div>
+
+</div>
+
+<script>
+const KNIGHTS = {
+  fire:    { name: "Fire Knight",        color: "#ff5722", req: 1, dmg: 25, cd: 350, spd: 8,  type: "single" },
+  elec:    { name: "Electricity Knight", color: "#00e5ff", req: 1, dmg: 15, cd: 180, spd: 12, type: "single" },
+  shimmer: { name: "Shimmer Knight",     color: "#e040fb", req: 4, dmg: 16, cd: 320, spd: 9,  type: "spread" },
+  sun:     { name: "Sun Knight",         color: "#ffd600", req: 8, dmg: 35, cd: 420, spd: 7,  type: "pierce" }
+};
+
+let unlockedLvl = 1;
+let currentKnight = 'fire';
+let activeLvl = 1;
+let loopId;
+
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (id === 'menuScreen') updateMenu();
+}
+
+function selectStarter(k) {
+  currentKnight = k;
+  show('menuScreen');
+}
+
+function updateMenu() {
+  const k = KNIGHTS[currentKnight];
+  document.getElementById('activeKnightDot').style.background = k.color;
+  document.getElementById('activeKnightName').textContent = k.name;
+  document.getElementById('progressText').textContent = `Highest Unlocked Level: ${unlockedLvl} / 10`;
+}
+
+function openChars() {
+  const grid = document.getElementById('charGrid');
+  grid.innerHTML = '';
+  for (const [key, k] of Object.entries(KNIGHTS)) {
+    const unlocked = unlockedLvl >= k.req;
+    const isSelected = currentKnight === key;
+    grid.innerHTML += `
+      <div class="box" style="text-align:center">
+        <div class="dot" style="background:${k.color};width:35px;height:35px"></div>
+        <h4>${k.name}</h4>
+        <p style="font-size:13px;color:#aaa;margin:6px 0 12px">${k.req === 1 ? 'Free' : 'Unlocks at Level ' + k.req}</p>
+        <button ${!unlocked ? 'disabled' : ''} onclick="currentKnight='${key}';openChars()">
+          ${!unlocked ? 'Locked' : (isSelected ? 'Equipped' : 'Select')}
+        </button>
+      </div>`;
+  }
+  show('charScreen');
+}
+
+function openLevels() {
+  const grid = document.getElementById('levelGrid');
+  grid.innerHTML = '';
+  for (let i = 1; i <= 10; i++) {
+    const locked = i > unlockedLvl;
+    grid.innerHTML += `
+      <button ${locked ? 'disabled' : ''} onclick="startLevel(${i})" style="height:70px">
+        ${i === 10 ? 'BOSS<br>Lvl 10' : 'Level ' + i}
+      </button>`;
+  }
+  show('levelScreen');
+}
+
+// --- GAME ENGINE ---
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const keys = {};
+window.addEventListener('keydown', e => keys[e.code] = true);
+window.addEventListener('keyup', e => keys[e.code] = false);
+
+function startLevel(lvl) {
+  activeLvl = lvl;
+  show('gameScreen');
+  cancelAnimationFrame(loopId);
+
+  const k = KNIGHTS[currentKnight];
+  const player = { x: 80, y: 260, r: 16, hp: 100, speed: 4.5, lastShot: 0 };
+  let bullets = [], enemies = [], bossShots = [];
+  let toSpawn = lvl === 10 ? 0 : 4 + lvl * 2;
+  let spawnTimer = 0;
+
+  // Spawn Shadow Dragon on Level 10
+  let boss = lvl === 10 ? { x: 660, y: 260, r: 48, hp: 600, maxHp: 600, dir: 1, timer: 0 } : null;
+
+  function update(now) {
+    ctx.clearRect(0, 0, 800, 520);
+
+    // Player Movement
+    if ((keys['ArrowUp'] || keys['KeyW']) && player.y > 25) player.y -= player.speed;
+    if ((keys['ArrowDown'] || keys['KeyS']) && player.y < 495) player.y += player.speed;
+    if ((keys['ArrowLeft'] || keys['KeyA']) && player.x > 25) player.x -= player.speed;
+    if ((keys['ArrowRight'] || keys['KeyD']) && player.x < 775) player.x += player.speed;
+
+    // Shooting
+    if (keys['Space'] && now - player.lastShot > k.cd) {
+      player.lastShot = now;
+      if (k.type === 'spread') {
+        [-0.22, 0, 0.22].forEach(vy => bullets.push({ x: player.x + 15, y: player.y, vx: k.spd, vy: vy * k.spd, r: 6 }));
+      } else {
+        bullets.push({ x: player.x + 15, y: player.y, vx: k.spd, vy: 0, r: k.type === 'pierce' ? 12 : 6 });
+      }
+    }
+
+    // Spawn Shadow Monsters (Levels 1-9)
+    if (toSpawn > 0 && --spawnTimer <= 0) {
+      enemies.push({
+        x: 820, y: 40 + Math.random() * 440, r: 16,
+        hp: 20 + lvl * 8, speed: 1.4 + lvl * 0.22
+      });
+      toSpawn--;
+      spawnTimer = Math.max(25, 75 - lvl * 5);
+    }
+
+    // Draw Player
+    ctx.fillStyle = k.color;
+    ctx.beginPath(); ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2); ctx.fill();
+
+    // Update & Draw Bullets
+    ctx.fillStyle = k.color;
+    bullets = bullets.filter(b => {
+      b.x += b.vx; b.y += b.vy;
+      ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+
+
