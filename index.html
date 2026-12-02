@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <body style="background:#0b0b12;color:#fff;font-family:sans-serif;text-align:center">
-<div id="ui"></div><canvas id="c" style="width:760px;height:400px;background:radial-gradient(circle at 50% 20%,#241b42,#0b0b14);display:none;margin:auto;border-radius:12px;box-shadow:0 0 25px #000"></canvas>
+<div id="ui"></div><canvas id="c" style="width:760px;height:400px;background:radial-gradient(circle at 50% 20%,#241b42,#0b0b14);display:none;margin:auto;border-radius:12px"></canvas>
 <script>
 const dpr = devicePixelRatio || 1; c.width = 760 * dpr; c.height = 400 * dpr;
 const K = { fire:['Fire Knight','#ff5722',1,30,300], elec:['Electricity Knight','#00e5ff',1,18,170], shimmer:['Shimmer Knight','#e040fb',4,20,280], sun:['Sun Knight','#ffd600',8,45,400] };
-let maxL = 1, cur = 'fire', keys = {}, loop, ctx = c.getContext('2d'); ctx.scale(dpr, dpr);
+let maxL = 1, cur = 'fire', keys = {}, loop, ctx = c.getContext('2d');
 onkeydown = onkeyup = e => keys[e.code] = e.type[5];
 const menu = () => { c.style.display='none'; ui.innerHTML = `<h2>Shadow Realm (${K[cur][0]}) | Unlocked: Lvl ${maxL}</h2>
   <button onclick="levels()">1. Play</button> <button onclick="chars()">2. Characters</button>
@@ -19,7 +19,8 @@ function play(lvl) {
   else { for(let x=340,y=310; x<W-300; x+=220,y=Math.max(160,Math.min(340,y+(Math.random()*120-60)))){ plats.push({x,y,w:150,h:18}); z.push({x:x+75,y:y-18,a:x+15,b:x+135,d:-1,hp:25+lvl*8}); } plats.push({x:W-220,y:320,w:220,h:80}); }
   let drag = boss ? {x:620,y:200,hp:650,d:1,t:0} : null;
   const tick = now => {
-    ctx.clearRect(0,0,760,400); p.vx = (keys.ArrowRight||keys.KeyD)?4.5:(keys.ArrowLeft||keys.KeyA)?-4.5:0; if(p.vx) p.d = Math.sign(p.vx);
+    ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,c.width,c.height); ctx.scale(dpr,dpr);
+    p.vx = (keys.ArrowRight||keys.KeyD)?4.5:(keys.ArrowLeft||keys.KeyA)?-4.5:0; if(p.vx) p.d = Math.sign(p.vx);
     if((keys.ArrowUp||keys.KeyW||keys.Space)&&p.g){ p.vy=-11.5; p.g=0; } p.vy+=0.55; p.x=Math.max(15,Math.min(W-15,p.x+p.vx)); p.y+=p.vy; p.g=0;
     plats.forEach(pl => { if(p.vy>=0 && p.x+8>pl.x && p.x-8<pl.x+pl.w && p.y+18>=pl.y && p.y+18-p.vy<=pl.y+12){ p.y=pl.y-18; p.vy=0; p.g=1; }});
     if(p.y>420){ p.hp-=35; p.x=Math.max(60,p.x-150); p.y=120; p.vy=0; }
@@ -29,9 +30,9 @@ function play(lvl) {
     if(!boss){ ctx.fillStyle='#00e5ff'; ctx.beginPath(); ctx.ellipse(W-90,290,14,32,0,0,7); ctx.fill(); if(Math.hypot(p.x-(W-90),p.y-290)<35){ if(lvl==maxL&&maxL<10)maxL++; return alert('Level Complete!'),menu(); } }
     ctx.save(); ctx.translate(p.x,p.y); ctx.scale(p.d,1); ctx.fillStyle=k[1]; ctx.beginPath(); ctx.moveTo(-4,-6); ctx.quadraticCurveTo(-20,4,-16,16); ctx.lineTo(-2,12); ctx.fill();
     ctx.fillStyle='#eceff1'; ctx.beginPath(); ctx.roundRect(-8,-8,16,22,7); ctx.arc(0,-14,9,0,7); ctx.fill(); ctx.fillStyle=k[1]; ctx.beginPath(); ctx.roundRect(0,-16,9,4,2); ctx.arc(0,-23,5,Math.PI,0); ctx.fill(); ctx.restore();
-    b = b.filter(o => { o.x+=o.vx; o.y+=o.vy; ctx.shadowBlur=12; ctx.shadowColor=k[1]; ctx.fillStyle=k[1]; ctx.strokeStyle=k[1]; ctx.lineWidth=3;
+    b = b.filter(o => { o.x+=o.vx; o.y+=o.vy; ctx.fillStyle=k[1]; ctx.strokeStyle=k[1]; ctx.lineWidth=3;
       if(cur=='elec'){ ctx.beginPath(); ctx.moveTo(o.x-10,o.y); ctx.lineTo(o.x,o.y-6); ctx.lineTo(o.x+10,o.y+4); ctx.stroke(); } else { ctx.beginPath(); ctx.arc(o.x,o.y,cur=='sun'?13:cur=='fire'?7:5,0,7); ctx.fill(); }
-      ctx.shadowBlur=0; let hit=0; z.forEach(m=>{ if(Math.hypot(o.x-m.x,o.y-m.y)<20){ m.hp-=k[3]; if(cur!='sun')hit=1; }}); if(drag&&Math.hypot(o.x-drag.x,o.y-drag.y)<50){ drag.hp-=k[3]; if(cur!='sun')hit=1; } return !hit && o.x>cam-30 && o.x<cam+790; });
+      let hit=0; z.forEach(m=>{ if(Math.hypot(o.x-m.x,o.y-m.y)<20){ m.hp-=k[3]; if(cur!='sun')hit=1; }}); if(drag&&Math.hypot(o.x-drag.x,o.y-drag.y)<50){ drag.hp-=k[3]; if(cur!='sun')hit=1; } return !hit && o.x>cam-30 && o.x<cam+790; });
     z = z.filter(m => { m.x+=m.d*(1+lvl*0.1); if(m.x<m.a||m.x>m.b)m.d*=-1; ctx.fillStyle='#2a1b3d'; ctx.beginPath(); ctx.roundRect(m.x-8,m.y-8,16,26,7); ctx.fill(); ctx.fillStyle='#526b56'; ctx.beginPath(); ctx.arc(m.x,m.y-14,8,0,7); ctx.fill(); ctx.fillStyle='#ff1744'; ctx.beginPath(); ctx.arc(m.x+m.d*4,m.y-15,2.5,0,7); ctx.fill();
       if(p.inv<=0 && Math.hypot(p.x-m.x,p.y-m.y)<22){ p.hp-=20; p.inv=40; } return m.hp>0; });
     if(drag){ drag.t++; drag.y+=drag.d*2; if(drag.y<110||drag.y>310)drag.d*=-1; let br=(drag.t%160)>95; ctx.fillStyle='#1f1130'; ctx.beginPath(); ctx.moveTo(drag.x,drag.y); ctx.quadraticCurveTo(drag.x+40,drag.y-75+Math.sin(now/100)*25,drag.x+80,drag.y); ctx.fill();
