@@ -3,7 +3,7 @@
 <div id="ui"></div><canvas id="c" style="width:760px;height:400px;background:radial-gradient(circle at 50% 20%,#241b42,#0b0b14);display:none;margin:auto;border-radius:12px"></canvas>
 <script>
 const dpr = devicePixelRatio || 1; c.width = 760 * dpr; c.height = 400 * dpr;
-const K = { fire:['Fire Knight','#ff5722',1,30,300], elec:['Electricity Knight','#00e5ff',1,18,170], shimmer:['Shimmer Knight','#e040fb',4,20,280], sun:['Sun Knight','#ffd600',8,45,400] };
+const K = { fire:['Fire Knight','#ff5722',1,30,300], elec:['Electricity Knight','#00e5ff',1,18,170], shimmer:['Shimmer Knight','#ffd54f',4,20,280], sun:['Sun Knight','#ff6d00',8,45,400] };
 let maxL = 1, cur = 'fire', keys = {}, loop, ctx = c.getContext('2d');
 onkeydown = onkeyup = e => keys[e.code] = e.type[5];
 const menu = () => { c.style.display='none'; ui.innerHTML = `<h2>Shadow Realm (${K[cur][0]}) | Unlocked: Lvl ${maxL}</h2>
@@ -28,16 +28,27 @@ function play(lvl) {
     let cam = boss?0:Math.max(0,Math.min(W-760,p.x-250)); ctx.save(); ctx.translate(-cam,0);
     plats.forEach(pl=>{ ctx.fillStyle='#2a2a42'; ctx.beginPath(); ctx.roundRect(pl.x,pl.y,pl.w,pl.h,8); ctx.fill(); ctx.strokeStyle='#6c6ca8'; ctx.lineWidth=2; ctx.stroke(); });
     if(!boss){ ctx.fillStyle='#00e5ff'; ctx.beginPath(); ctx.ellipse(W-90,290,14,32,0,0,7); ctx.fill(); if(Math.hypot(p.x-(W-90),p.y-290)<35){ if(lvl==maxL&&maxL<10)maxL++; return alert('Level Complete!'),menu(); } }
-    ctx.save(); ctx.translate(p.x,p.y); ctx.scale(p.d,1); ctx.fillStyle=k[1]; ctx.beginPath(); ctx.moveTo(-4,-6); ctx.quadraticCurveTo(-20,4,-16,16); ctx.lineTo(-2,12); ctx.fill();
-    ctx.fillStyle='#eceff1'; ctx.beginPath(); ctx.roundRect(-8,-8,16,22,7); ctx.arc(0,-14,9,0,7); ctx.fill(); ctx.fillStyle=k[1]; ctx.beginPath(); ctx.roundRect(0,-16,9,4,2); ctx.arc(0,-23,5,Math.PI,0); ctx.fill(); ctx.restore();
+    ctx.save(); ctx.translate(p.x,p.y); ctx.scale(p.d,1); let fl=Math.sin(now/70)*3, sh=cur=='shimmer', el=cur=='elec', sn=cur=='sun';
+    ctx.fillStyle=sn?'#111':el?'#0d47a1':sh?'#8e1c1c':'#ff6d00'; ctx.beginPath(); ctx.moveTo(-5,-10); ctx.quadraticCurveTo(-24,2+fl,-18,18); ctx.lineTo(-2,14); ctx.fill();
+    ctx.fillStyle=sn?'#212121':el?'#b3e5fc':sh?'#ffb300':'#455a64'; ctx.beginPath(); ctx.roundRect(-8,-9,16,25,5); ctx.arc(0,-15,sn?10:9,0,7); ctx.fill(); ctx.fillStyle=sn?'#bf360c':el?'#1565c0':sh?'#7f1d1d':'#b71c1c'; ctx.fillRect(-9,sh||el?1:-9,18,sh||el?4:5);
+    if(sn){ ctx.fillStyle='#ff6d00'; ctx.beginPath(); ctx.arc(-4,-24+fl*0.5,5,0,7); ctx.arc(3,-26-fl*0.5,4,0,7); ctx.fill(); } else if(el){ ctx.fillStyle='#29b6f6'; ctx.beginPath(); ctx.moveTo(-2,-20); ctx.lineTo(-14,-29); ctx.lineTo(-8,-16); ctx.fill(); } else if(!sh){ ctx.strokeStyle='#37474f'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(-6,-22); ctx.quadraticCurveTo(-11,-29,-7,-33); ctx.moveTo(6,-22); ctx.quadraticCurveTo(11,-29,7,-33); ctx.stroke(); }
+    ctx.fillStyle=sn?'#ff3d00':sh?'#212121':k[1]; ctx.fillRect(1,-17,7,3); if(!sh){ ctx.fillStyle=sn?'#121212':el?'#0277bd':'#263238'; ctx.strokeStyle=sn?'#ff6d00':el?'#80d8ff':'#90a4ae'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.roundRect(-11,-4,9,13,3); ctx.fill(); ctx.stroke(); }
+    ctx.strokeStyle=sn?'#ff6d00':el?'#00e5ff':sh?'#424242':'#ffab00'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(4,2); ctx.lineTo(24,13); ctx.stroke(); ctx.restore();
     b = b.filter(o => { o.x+=o.vx; o.y+=o.vy; ctx.fillStyle=k[1]; ctx.strokeStyle=k[1]; ctx.lineWidth=3;
-      if(cur=='elec'){ ctx.beginPath(); ctx.moveTo(o.x-10,o.y); ctx.lineTo(o.x,o.y-6); ctx.lineTo(o.x+10,o.y+4); ctx.stroke(); } else { ctx.beginPath(); ctx.arc(o.x,o.y,cur=='sun'?13:cur=='fire'?7:5,0,7); ctx.fill(); }
-      let hit=0; z.forEach(m=>{ if(Math.hypot(o.x-m.x,o.y-m.y)<20){ m.hp-=k[3]; if(cur!='sun')hit=1; }}); if(drag&&Math.hypot(o.x-drag.x,o.y-drag.y)<50){ drag.hp-=k[3]; if(cur!='sun')hit=1; } return !hit && o.x>cam-30 && o.x<cam+790; });
-    z = z.filter(m => { m.x+=m.d*(1+lvl*0.1); if(m.x<m.a||m.x>m.b)m.d*=-1; ctx.fillStyle='#2a1b3d'; ctx.beginPath(); ctx.roundRect(m.x-8,m.y-8,16,26,7); ctx.fill(); ctx.fillStyle='#526b56'; ctx.beginPath(); ctx.arc(m.x,m.y-14,8,0,7); ctx.fill(); ctx.fillStyle='#ff1744'; ctx.beginPath(); ctx.arc(m.x+m.d*4,m.y-15,2.5,0,7); ctx.fill();
+      if(cur=='elec'){ ctx.beginPath(); ctx.moveTo(o.x-10,o.y); ctx.lineTo(o.x,o.y-6); ctx.lineTo(o.x+10,o.y+4); ctx.stroke(); } else { ctx.beginPath(); ctx.arc(o.x,o.y,sn?13:cur=='fire'?7:5,0,7); ctx.fill(); }
+      let hit=0; z.forEach(m=>{ if(Math.hypot(o.x-m.x,o.y-m.y)<20){ m.hp-=k[3]; if(!sn)hit=1; }}); if(drag&&Math.hypot(o.x-drag.x,o.y-drag.y)<50){ drag.hp-=k[3]; if(!sn)hit=1; } return !hit && o.x>cam-30 && o.x<cam+790; });
+    z = z.filter(m => { m.x+=m.d*(1+lvl*0.1); if(m.x<m.a||m.x>m.b)m.d*=-1; ctx.save(); ctx.translate(m.x,m.y); ctx.scale(m.d,1); ctx.fillStyle='#08080c'; ctx.strokeStyle='#9e9eb8'; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.roundRect(-8,-9,15,27,6); ctx.arc(0,-15,8.5,0,7); ctx.roundRect(4,-7,13,5,2); ctx.fill(); ctx.stroke(); ctx.fillRect(-13,-17,5,2); ctx.fillRect(11,-1,2,4); ctx.fillRect(14,1,2,3);
+      ctx.fillStyle='#fff'; ctx.fillRect(1,-17,2.5,4); ctx.fillRect(5,-17,2.5,4); ctx.fillRect(0,-11,2,2); ctx.fillRect(3,-11,2,2); ctx.fillRect(6,-11,2,2); ctx.restore();
       if(p.inv<=0 && Math.hypot(p.x-m.x,p.y-m.y)<22){ p.hp-=20; p.inv=40; } return m.hp>0; });
-    if(drag){ drag.t++; drag.y+=drag.d*2; if(drag.y<110||drag.y>310)drag.d*=-1; let br=(drag.t%160)>95; ctx.fillStyle='#1f1130'; ctx.beginPath(); ctx.moveTo(drag.x,drag.y); ctx.quadraticCurveTo(drag.x+40,drag.y-75+Math.sin(now/100)*25,drag.x+80,drag.y); ctx.fill();
-      ctx.fillStyle='#120a1c'; ctx.beginPath(); ctx.ellipse(drag.x+15,drag.y+10,36,24,0,0,7); ctx.ellipse(drag.x-15,drag.y-6,22,13,0,0,7); ctx.fill(); ctx.fillStyle='#e040fb'; ctx.beginPath(); ctx.arc(drag.x-22,drag.y-8,3.5,0,7); ctx.fill();
-      if(br){ let g=ctx.createLinearGradient(drag.x-25,0,drag.x-440,0); g.addColorStop(0,'rgba(190,0,255,0.9)'); g.addColorStop(1,'rgba(70,0,130,0)'); ctx.fillStyle=g; ctx.beginPath(); ctx.moveTo(drag.x-25,drag.y-4); ctx.lineTo(drag.x-440,drag.y-35); ctx.lineTo(drag.x-440,drag.y+40); ctx.fill(); if(p.inv<=0&&p.x<drag.x-25&&p.x>drag.x-440&&Math.abs(p.y-drag.y)<30){ p.hp-=20; p.inv=35; } } }
+    if(drag){ drag.t++; drag.y+=drag.d*2; if(drag.y<110||drag.y>310)drag.d*=-1; let br=(drag.t%160)>95, wf=Math.sin(now/100)*22; ctx.save(); ctx.translate(drag.x,drag.y); ctx.strokeStyle='#09090d'; ctx.lineWidth=2.5;
+      ctx.fillStyle='#2c2c34'; ctx.beginPath(); ctx.moveTo(0,-12); ctx.lineTo(-42,-58+wf*0.6); ctx.lineTo(-15,-22); ctx.fill(); ctx.stroke();
+      ctx.fillStyle='#3a3a44'; ctx.beginPath(); ctx.moveTo(5,-12); ctx.lineTo(52,-65+wf); ctx.lineTo(72,-28+wf); ctx.lineTo(58,-6+wf*0.5); ctx.lineTo(35,14); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle='#5c5c68'; ctx.beginPath(); ctx.moveTo(15,28); ctx.quadraticCurveTo(55,48,68,8); ctx.lineTo(76,12); ctx.quadraticCurveTo(60,60,8,34); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(10,12,24,18,-0.4,0,7); ctx.ellipse(-28,4,13,18,0.2,0,7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle='#111'; ctx.beginPath(); ctx.moveTo(-25,-12); ctx.lineTo(-34,-24); ctx.lineTo(-20,-14); ctx.fill(); ctx.arc(-32,4,3,0,7); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-8,24); ctx.lineTo(-26,32); ctx.lineTo(-34,38); ctx.moveTo(-26,32); ctx.lineTo(-20,42); ctx.stroke(); ctx.restore();
+      if(br){ let g=ctx.createLinearGradient(drag.x-35,0,drag.x-440,0); g.addColorStop(0,'rgba(190,0,255,0.9)'); g.addColorStop(1,'rgba(70,0,130,0)'); ctx.fillStyle=g; ctx.beginPath(); ctx.moveTo(drag.x-35,drag.y+4); ctx.lineTo(drag.x-440,drag.y-28); ctx.lineTo(drag.x-440,drag.y+42); ctx.fill(); if(p.inv<=0&&p.x<drag.x-30&&p.x>drag.x-440&&Math.abs(p.y-drag.y)<30){ p.hp-=20; p.inv=35; } } }
     ctx.restore(); if(p.inv>0)p.inv--; ctx.fillStyle='#fff'; ctx.font='bold 14px sans-serif'; ctx.fillText(`HP: ${Math.max(0,p.hp)}`+(drag?` | Dragon HP: ${Math.max(0,drag.hp)}`:''),15,24);
     if(p.hp<=0) return alert('Defeated!'),menu(); if(drag&&drag.hp<=0) return alert('VICTORY! You slayed the Shadow Dragon!'),menu(); loop = requestAnimationFrame(tick);
   }; loop = requestAnimationFrame(tick);
