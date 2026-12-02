@@ -5,7 +5,7 @@
 const dpr = devicePixelRatio || 1; c.width = 760 * dpr; c.height = 400 * dpr;
 const K = { fire:['Fire Knight','#ff5722',1,30,300], elec:['Electricity Knight','#00e5ff',1,18,170], shimmer:['Shimmer Knight','#ffd54f',4,20,280], sun:['Sun Knight','#ff6d00',8,45,400] };
 let maxL = 1, cur = 'fire', keys = {}, loop, ctx = c.getContext('2d');
-onkeydown = onkeyup = e => keys[e.code] = e.type[5];
+onkeydown = onkeyup = e => keys[e.code] = e.type[3] == 'd'; onblur = () => keys = {};
 const menu = () => { c.style.display='none'; ui.innerHTML = `<h2>Shadow Realm (${K[cur][0]}) | Unlocked: Lvl ${maxL}</h2>
   <button onclick="levels()">1. Play</button> <button onclick="chars()">2. Characters</button>
   <button onclick="ui.innerHTML='<p>A/D: Move | W/Space: Jump | F/Shift: Shoot Powers</p><button onclick=menu()>Back</button>'">3. How to Play</button>
@@ -13,7 +13,7 @@ const menu = () => { c.style.display='none'; ui.innerHTML = `<h2>Shadow Realm ($
 const chars = () => ui.innerHTML = '<h3>Characters</h3>' + Object.entries(K).map(([k,v]) => `<button ${maxL<v[2]?'disabled':''} onclick="cur='${k}';chars()">${v[0]} (Lvl ${v[2]})</button>`).join(' ') + '<br><br><button onclick="menu()">Back</button>';
 const levels = () => ui.innerHTML = '<h3>Select Level</h3>' + [1,2,3,4,5,6,7,8,9,10].map(l => `<button ${l>maxL?'disabled':''} onclick="play(${l})">${l==10?'BOSS Dragon':'Lvl '+l}</button>`).join(' ') + '<br><br><button onclick="menu()">Back</button>';
 function play(lvl) {
-  ui.innerHTML = `<h3>${lvl==10?'FINAL BOSS: Shadow Dragon':'Level '+lvl} | A/D Move, W/Space Jump, F Shoot</h3>`; c.style.display = 'block'; cancelAnimationFrame(loop);
+  ui.innerHTML = `<h3>${lvl==10?'FINAL BOSS: Shadow Dragon':'Level '+lvl} | A/D Move, W/Space Jump, F Shoot</h3>`; c.style.display = 'block'; cancelAnimationFrame(loop); keys = {};
   let k = K[cur], boss = lvl==10, W = boss?760:1800+lvl*150, p = {x:60,y:280,vx:0,vy:0,hp:100,d:1,g:0,t:0,inv:0}, b = [], z = [], plats = [{x:0,y:350,w:boss?760:280,h:50}];
   if(boss) plats.push({x:80,y:250,w:140,h:16},{x:270,y:170,w:150,h:16});
   else { for(let x=340,y=310; x<W-300; x+=220,y=Math.max(160,Math.min(340,y+(Math.random()*120-60)))){ plats.push({x,y,w:150,h:18}); z.push({x:x+75,y:y-18,a:x+15,b:x+135,d:-1,hp:25+lvl*8}); } plats.push({x:W-220,y:320,w:220,h:80}); }
