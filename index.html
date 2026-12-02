@@ -1,32 +1,45 @@
 <!DOCTYPE html>
-<body style="background:#111;color:#fff;font-family:sans-serif;text-align:center">
-<div id="ui"></div><canvas id="c" width="600" height="350" style="background:#1a1a2e;display:none;margin:auto"></canvas>
+<body style="background:#0b0b12;color:#fff;font-family:sans-serif;text-align:center">
+<div id="ui"></div><canvas id="c" style="width:760px;height:400px;background:radial-gradient(circle at 50% 20%,#241b42,#0b0b14);display:none;margin:auto;border-radius:12px;box-shadow:0 0 25px #000"></canvas>
 <script>
-const K = { fire:['Fire','#f52',1,25,300], elec:['Electricity','#0ef',1,14,150], shimmer:['Shimmer','#e0f',3,16,250], sun:['Sun','#fd0',5,40,400] };
-let maxL = 1, cur = 'fire', keys = {}, loop, ctx = c.getContext('2d');
+const dpr = devicePixelRatio || 1; c.width = 760 * dpr; c.height = 400 * dpr;
+const K = { fire:['Fire Knight','#ff5722',1,30,300], elec:['Electricity Knight','#00e5ff',1,18,170], shimmer:['Shimmer Knight','#e040fb',4,20,280], sun:['Sun Knight','#ffd600',8,45,400] };
+let maxL = 1, cur = 'fire', keys = {}, loop, ctx = c.getContext('2d'); ctx.scale(dpr, dpr);
 onkeydown = onkeyup = e => keys[e.code] = e.type[5];
 const menu = () => { c.style.display='none'; ui.innerHTML = `<h2>Shadow Realm (${K[cur][0]}) | Unlocked: Lvl ${maxL}</h2>
   <button onclick="levels()">1. Play</button> <button onclick="chars()">2. Characters</button>
-  <button onclick="ui.innerHTML='<p>WASD/Arrows to move, SPACE to shoot. Unlock knights at Lvl 3 & 5!</p><button onclick=menu()>Back</button>'">3. How to Play</button>
+  <button onclick="ui.innerHTML='<p>A/D: Move | W/Space: Jump | F/Shift: Shoot Powers</p><button onclick=menu()>Back</button>'">3. How to Play</button>
   <button onclick="ui.innerHTML='<p>Producer: Grant | Co-producer: Cooper</p><button onclick=menu()>Back</button>'">4. Credits</button>`; };
 const chars = () => ui.innerHTML = '<h3>Characters</h3>' + Object.entries(K).map(([k,v]) => `<button ${maxL<v[2]?'disabled':''} onclick="cur='${k}';chars()">${v[0]} (Lvl ${v[2]})</button>`).join(' ') + '<br><br><button onclick="menu()">Back</button>';
-const levels = () => ui.innerHTML = '<h3>Select Level</h3>' + [1,2,3,4,5,6,7,8,9,10].map(l => `<button ${l>maxL?'disabled':''} onclick="play(${l})">Lvl ${l}</button>`).join(' ') + '<br><br><button onclick="menu()">Back</button>';
+const levels = () => ui.innerHTML = '<h3>Select Level</h3>' + [1,2,3,4,5,6,7,8,9,10].map(l => `<button ${l>maxL?'disabled':''} onclick="play(${l})">${l==10?'BOSS Dragon':'Lvl '+l}</button>`).join(' ') + '<br><br><button onclick="menu()">Back</button>';
 function play(lvl) {
-  ui.innerHTML = `<h3>Level ${lvl}</h3>`; c.style.display = 'block'; cancelAnimationFrame(loop);
-  let p = {x:50,y:175,hp:100,t:0}, b = [], e = [], spawn = 4 + lvl*2, k = K[cur];
+  ui.innerHTML = `<h3>${lvl==10?'FINAL BOSS: Shadow Dragon':'Level '+lvl} | A/D Move, W/Space Jump, F Shoot</h3>`; c.style.display = 'block'; cancelAnimationFrame(loop);
+  let k = K[cur], boss = lvl==10, W = boss?760:1800+lvl*150, p = {x:60,y:280,vx:0,vy:0,hp:100,d:1,g:0,t:0,inv:0}, b = [], z = [], plats = [{x:0,y:350,w:boss?760:280,h:50}];
+  if(boss) plats.push({x:80,y:250,w:140,h:16},{x:270,y:170,w:150,h:16});
+  else { for(let x=340,y=310; x<W-300; x+=220,y=Math.max(160,Math.min(340,y+(Math.random()*120-60)))){ plats.push({x,y,w:150,h:18}); z.push({x:x+75,y:y-18,a:x+15,b:x+135,d:-1,hp:25+lvl*8}); } plats.push({x:W-220,y:320,w:220,h:80}); }
+  let drag = boss ? {x:620,y:200,hp:650,d:1,t:0} : null;
   const tick = now => {
-    ctx.clearRect(0,0,600,350);
-    if(keys.ArrowUp||keys.KeyW) p.y=Math.max(15,p.y-4); if(keys.ArrowDown||keys.KeyS) p.y=Math.min(335,p.y+4);
-    if(keys.ArrowLeft||keys.KeyA) p.x=Math.max(15,p.x-4); if(keys.ArrowRight||keys.KeyD) p.x=Math.min(585,p.x+4);
-    if(keys.Space && now-p.t > k[4]) { p.t=now; b.push({x:p.x+10,y:p.y}); if(cur=='shimmer') b.push({x:p.x+10,y:p.y-12},{x:p.x+10,y:p.y+12}); }
-    if(spawn>0 && Math.random()<0.03) { e.push({x:600,y:20+Math.random()*310,hp:20+lvl*10}); spawn--; }
-    ctx.fillStyle = k[1]; ctx.fillRect(p.x-10,p.y-10,20,20);
-    b = b.filter(o => { o.x+=8; ctx.fillRect(o.x,o.y-3,10,6); e.forEach(m => { if(Math.hypot(o.x-m.x,o.y-m.y)<18){ m.hp-=k[3]; if(cur!='sun') o.x=999; }}); return o.x<600; });
-    ctx.fillStyle = '#a0f'; e = e.filter(m => { m.x-=1.5+lvl*0.15; ctx.fillRect(m.x-12,m.y-12,24,24); if(Math.hypot(p.x-m.x,p.y-m.y)<20){ p.hp-=25; return 0; } return m.hp>0 && m.x>0; });
-    if(p.hp<=0) return alert('Defeated!'), menu();
-    if(!spawn && !e.length) { if(lvl==maxL && maxL<10) maxL++; return alert('Level Complete!'), menu(); }
-    loop = requestAnimationFrame(tick);
+    ctx.clearRect(0,0,760,400); p.vx = (keys.ArrowRight||keys.KeyD)?4.5:(keys.ArrowLeft||keys.KeyA)?-4.5:0; if(p.vx) p.d = Math.sign(p.vx);
+    if((keys.ArrowUp||keys.KeyW||keys.Space)&&p.g){ p.vy=-11.5; p.g=0; } p.vy+=0.55; p.x=Math.max(15,Math.min(W-15,p.x+p.vx)); p.y+=p.vy; p.g=0;
+    plats.forEach(pl => { if(p.vy>=0 && p.x+8>pl.x && p.x-8<pl.x+pl.w && p.y+18>=pl.y && p.y+18-p.vy<=pl.y+12){ p.y=pl.y-18; p.vy=0; p.g=1; }});
+    if(p.y>420){ p.hp-=35; p.x=Math.max(60,p.x-150); p.y=120; p.vy=0; }
+    if((keys.KeyF||keys.ShiftLeft||keys.Enter)&&now-p.t>k[4]){ p.t=now; (cur=='shimmer'?[-2,0,2]:[0]).forEach(vy=>b.push({x:p.x+p.d*12,y:p.y-4,vx:p.d*10,vy})); }
+    let cam = boss?0:Math.max(0,Math.min(W-760,p.x-250)); ctx.save(); ctx.translate(-cam,0);
+    plats.forEach(pl=>{ ctx.fillStyle='#2a2a42'; ctx.beginPath(); ctx.roundRect(pl.x,pl.y,pl.w,pl.h,8); ctx.fill(); ctx.strokeStyle='#6c6ca8'; ctx.lineWidth=2; ctx.stroke(); });
+    if(!boss){ ctx.fillStyle='#00e5ff'; ctx.beginPath(); ctx.ellipse(W-90,290,14,32,0,0,7); ctx.fill(); if(Math.hypot(p.x-(W-90),p.y-290)<35){ if(lvl==maxL&&maxL<10)maxL++; return alert('Level Complete!'),menu(); } }
+    ctx.save(); ctx.translate(p.x,p.y); ctx.scale(p.d,1); ctx.fillStyle=k[1]; ctx.beginPath(); ctx.moveTo(-4,-6); ctx.quadraticCurveTo(-20,4,-16,16); ctx.lineTo(-2,12); ctx.fill();
+    ctx.fillStyle='#eceff1'; ctx.beginPath(); ctx.roundRect(-8,-8,16,22,7); ctx.arc(0,-14,9,0,7); ctx.fill(); ctx.fillStyle=k[1]; ctx.beginPath(); ctx.roundRect(0,-16,9,4,2); ctx.arc(0,-23,5,Math.PI,0); ctx.fill(); ctx.restore();
+    b = b.filter(o => { o.x+=o.vx; o.y+=o.vy; ctx.shadowBlur=12; ctx.shadowColor=k[1]; ctx.fillStyle=k[1]; ctx.strokeStyle=k[1]; ctx.lineWidth=3;
+      if(cur=='elec'){ ctx.beginPath(); ctx.moveTo(o.x-10,o.y); ctx.lineTo(o.x,o.y-6); ctx.lineTo(o.x+10,o.y+4); ctx.stroke(); } else { ctx.beginPath(); ctx.arc(o.x,o.y,cur=='sun'?13:cur=='fire'?7:5,0,7); ctx.fill(); }
+      ctx.shadowBlur=0; let hit=0; z.forEach(m=>{ if(Math.hypot(o.x-m.x,o.y-m.y)<20){ m.hp-=k[3]; if(cur!='sun')hit=1; }}); if(drag&&Math.hypot(o.x-drag.x,o.y-drag.y)<50){ drag.hp-=k[3]; if(cur!='sun')hit=1; } return !hit && o.x>cam-30 && o.x<cam+790; });
+    z = z.filter(m => { m.x+=m.d*(1+lvl*0.1); if(m.x<m.a||m.x>m.b)m.d*=-1; ctx.fillStyle='#2a1b3d'; ctx.beginPath(); ctx.roundRect(m.x-8,m.y-8,16,26,7); ctx.fill(); ctx.fillStyle='#526b56'; ctx.beginPath(); ctx.arc(m.x,m.y-14,8,0,7); ctx.fill(); ctx.fillStyle='#ff1744'; ctx.beginPath(); ctx.arc(m.x+m.d*4,m.y-15,2.5,0,7); ctx.fill();
+      if(p.inv<=0 && Math.hypot(p.x-m.x,p.y-m.y)<22){ p.hp-=20; p.inv=40; } return m.hp>0; });
+    if(drag){ drag.t++; drag.y+=drag.d*2; if(drag.y<110||drag.y>310)drag.d*=-1; let br=(drag.t%160)>95; ctx.fillStyle='#1f1130'; ctx.beginPath(); ctx.moveTo(drag.x,drag.y); ctx.quadraticCurveTo(drag.x+40,drag.y-75+Math.sin(now/100)*25,drag.x+80,drag.y); ctx.fill();
+      ctx.fillStyle='#120a1c'; ctx.beginPath(); ctx.ellipse(drag.x+15,drag.y+10,36,24,0,0,7); ctx.ellipse(drag.x-15,drag.y-6,22,13,0,0,7); ctx.fill(); ctx.fillStyle='#e040fb'; ctx.beginPath(); ctx.arc(drag.x-22,drag.y-8,3.5,0,7); ctx.fill();
+      if(br){ let g=ctx.createLinearGradient(drag.x-25,0,drag.x-440,0); g.addColorStop(0,'rgba(190,0,255,0.9)'); g.addColorStop(1,'rgba(70,0,130,0)'); ctx.fillStyle=g; ctx.beginPath(); ctx.moveTo(drag.x-25,drag.y-4); ctx.lineTo(drag.x-440,drag.y-35); ctx.lineTo(drag.x-440,drag.y+40); ctx.fill(); if(p.inv<=0&&p.x<drag.x-25&&p.x>drag.x-440&&Math.abs(p.y-drag.y)<30){ p.hp-=20; p.inv=35; } } }
+    ctx.restore(); if(p.inv>0)p.inv--; ctx.fillStyle='#fff'; ctx.font='bold 14px sans-serif'; ctx.fillText(`HP: ${Math.max(0,p.hp)}`+(drag?` | Dragon HP: ${Math.max(0,drag.hp)}`:''),15,24);
+    if(p.hp<=0) return alert('Defeated!'),menu(); if(drag&&drag.hp<=0) return alert('VICTORY! You slayed the Shadow Dragon!'),menu(); loop = requestAnimationFrame(tick);
   }; loop = requestAnimationFrame(tick);
 }
-ui.innerHTML = `<h1>Pick Your Knight</h1><button onclick="cur='fire';menu()">Fire</button> <button onclick="cur='elec';menu()">Electricity</button>`;
+ui.innerHTML = `<h1>Pick Your Knight</h1><button onclick="cur='fire';menu()">Fire Knight</button> <button onclick="cur='elec';menu()">Electricity Knight</button>`;
 </script></body>
