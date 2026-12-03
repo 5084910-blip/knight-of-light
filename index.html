@@ -6,15 +6,17 @@ background:#1a1238;border:2px solid #7c4dff;border-radius:12px;padding:20px}
 button{background:#25194d;color:#fff;border:2px solid #7c4dff;padding:8px 13px;
 margin:3px;border-radius:8px;font:bold 13px monospace;cursor:pointer}
 button:disabled{opacity:.35;cursor:not-allowed}</style></head><body>
-<div id="ui"></div><canvas id="c" width="380" height="200"></canvas><script>
+<div id="ui">Loading Knight of Light...</div>
+<canvas id="c" width="380" height="200"></canvas><script>
+window.onerror=function(m,u,l){ui.innerHTML='<p style="color:#ff5252">Error L'+l+': '+m+'</p>';};
 const K={fire:['Fire Knight','#ff5722',1,28,320],elec:['Electricity Knight','#00e5ff',
 5,16,185],shimmer:['Shimmer Knight','#ffd54f',8,18,300],sun:['Sun Knight','#ff6d00',
 14,42,420],soul:['Soulfire Knight','#2979ff',22,34,260]},ctx=c.getContext('2d');
-let maxL=1,cur='fire',keys={},loop=0;onblur=()=>keys={};
-onkeydown=onkeyup=e=>keys[e.code]=e.type[3]==='d';
-function btn(t,f,col='#7c4dff',d=0){
-return '<button style="border-color:'+col+'" '+(d?'disabled':'')+' onclick="'+f+'">'+t+'</button>';}
-function menu(m=''){cancelAnimationFrame(loop);loop=0;c.style.display='none';
+let maxL=1,cur='fire',keys={},loop=0;onblur=function(){keys={};};
+onkeydown=onkeyup=function(e){keys[e.code]=e.type[3]==='d';};
+function btn(t,f,col,d){return '<button style="border-color:'+(col||'#7c4dff')+'" '+(d?'disabled':'')+' onclick="'+f+'">'+t+'</button>';}
+function selK(k){cur=k;chars();}
+function menu(m){cancelAnimationFrame(loop);loop=0;c.style.display='none';
 let h='<div class="p">'+(m?'<p style="color:#ffd54f">'+m+'</p>':'');
 h+='<h1 style="color:#ffd54f;margin:0 0 6px">KNIGHT OF LIGHT</h1>';
 h+='<h3 style="color:#80d8ff">Equipped: '+K[cur][0]+' | Lvl '+maxL+'/30</h3>';
@@ -24,14 +26,14 @@ function info(t){let b=t?'<b>Producer</b> - Grant<br><br><b>Co-producer</b> - Co
 'A/D: Move | W/Up/Space: Jump & Double Jump | F/Shift/Enter: Shoot';
 ui.innerHTML='<div class="p"><h2 style="color:#ffd54f">'+(t?'Credits':'How to Play')+'</h2><p>'+b+'</p>'+btn('Back','menu()')+'</div>';}
 function chars(){let b='';for(const[k,v]of Object.entries(K))
-b+=btn(v[0]+' (Lvl '+v[2]+')',"cur='"+k+"';chars()",v[1],maxL<v[2]);
+b+=btn(v[0]+' (Lvl '+v[2]+')','selK(\''+k+'\')',v[1],maxL<v[2]);
 ui.innerHTML='<h2 style="color:#ffd54f">Choose Knight</h2>'+b+'<br>'+btn('Back','menu()');}
 function levels(){let b='';for(let l=1;l<=30;l++)
 b+=btn(l===10?'Ogre 10':l===20?'Dragon 20':l===30?'Dark Knight':'Lvl '+l,'play('+l+')',l%10?'#7c4dff':'#ff1744',l>maxL);
 ui.innerHTML='<h2 style="color:#00e5ff">Select Level (1 - 30)</h2><div style="max-width:580px;margin:auto">'+b+'</div><br>'+btn('Back','menu()');}
 function drawK(x,y,d,tp,fl,mv){const sh=tp==='shimmer',el=tp==='elec',sn=tp==='sun',
 so=tp==='soul',dk=tp==='dark',st=mv?fl*2-1:0,col=dk?'#ff1744':K[tp][1];
-const R=(a,b,w,h,c)=>{if(c)ctx.fillStyle=c;ctx.fillRect(x+a,y+b,w,h);};
+function R(a,b,w,h,c){if(c)ctx.fillStyle=c;ctx.fillRect(x+a,y+b,w,h);}
 R(-8-fl,-16,16+fl*2,27,col+'33');R(-d*5-2,-6,5,10+fl,dk?'#5a0000':so?'#1a237e':
 sn?'#0d0d0d':el?'#01579b':sh?'#8e1c1c':'#bf360c');R(-d*8-2,-2+fl,4,9);
 R(-4+st,4,3,5,dk?'#1c1c22':sn?'#1e1e1e':sh?'#9e6b00':'#37474f');R(1-st,4,3,5);
@@ -59,7 +61,7 @@ else if(Math.random()<.45)lv.push({x:x+10,y:y-3,w:18,h:4});}
 plats.push({x:W-105,y:160,w:105,h:40});}
 const bg=boss?{x:310,y:lvl===20?85:lvl===30?166:157,vx:0,vy:0,hp:lvl*62,mhp:lvl*62,
 d:-1,t:0,tp:lvl,st:0,stT:0,j:2,wind:0,mode:0}:null;
-const hurt=d=>{if(p.inv<=0){p.hp-=d;p.inv=32;p.hf=10;}};
+function hurt(d){if(p.inv<=0){p.hp-=d;p.inv=32;p.hf=10;}}
 function tick(now){if(id!==loop)return;const shk=p.hf>0?(p.hf%2?3:-3):0;
 ctx.fillStyle='#141026';ctx.fillRect(0,0,380,200);
 p.vx=(keys.ArrowRight||keys.KeyD)?2.3:(keys.ArrowLeft||keys.KeyA)?-2.3:0;
@@ -72,7 +74,7 @@ p.y+9-p.vy<=pl.y+6){p.y=pl.y-9;p.vy=0;p.j=2;}
 if(p.y>194){hurt(40);p.x=Math.max(30,p.x-75);p.y=60;p.vy=0;p.j=2;}
 if((keys.KeyF||keys.ShiftLeft||keys.Enter)&&now-p.t>k[4]){p.t=now;
 const sp=(cur==='shimmer'||cur==='soul')?[-1,0,1]:[0];
-sp.forEach(vy=>b.push({x:p.x+p.d*6,y:p.y-2,vx:p.d*5,vy}));}
+for(const vy of sp)b.push({x:p.x+p.d*6,y:p.y-2,vx:p.d*5,vy});}
 const cam=(boss?0:Math.round(Math.max(0,Math.min(W-380,p.x-125))))+shk;
 for(const pl of plats)if(pl.x+pl.w>=cam&&pl.x<=cam+380){ctx.fillStyle='#2a2a42';
 ctx.fillRect(pl.x-cam,pl.y,pl.w,pl.h);ctx.fillStyle='#7c4dff';ctx.fillRect(pl.x-cam,pl.y,pl.w,2);}
@@ -121,5 +123,3 @@ ctx.fillStyle='#90a4ae';ctx.fillRect(bx-17+sp,by-2,34,4);}else{ctx.fillStyle='#3
 ctx.fillStyle='#558b2f';ctx.fillRect(bx-8,by-21,16,9);ctx.fillStyle='#fff';ctx.fillRect(bx-6,by-15,2,3);
 ctx.fillRect(bx+4,by-15,2,3);ctx.fillStyle='#ff1744';ctx.fillRect(bx+(bg.d>0?2:-5),by-18,3,2);
 ctx.fillStyle='#5d4037';ctx.fillRect(bx+(bg.d>0?11:-16),by-10,5,18);}
-if(Math.abs(p.x-bg.x)<(bg.st===2?18:14)&&Math.abs(p.y-bg.y)<18)hurt(bg.st===2?28:24);}
-else if(bg.tp===20){if(bg.wind>0){bg.wind--;const wd=bg.x>190?-1:1;bg.d=wd;
