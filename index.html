@@ -6,12 +6,13 @@ background:#1a1238;border:2px solid #7c4dff;border-radius:12px;padding:20px}
 button{background:#25194d;color:#fff;border:2px solid #7c4dff;padding:8px 13px;
 margin:3px;border-radius:8px;font:bold 13px monospace;cursor:pointer}
 button:disabled{opacity:.35;cursor:not-allowed}</style></head><body>
-<div id="ui">Loading Knight of Light...</div>
-<canvas id="c" width="380" height="200"></canvas><script>
-window.onerror=function(m,u,l){ui.innerHTML='<p style="color:#ff5252">Error L'+l+': '+m+'</p>';};
-const K={fire:['Fire Knight','#ff5722',1,28,320],elec:['Electricity Knight','#00e5ff',
-5,16,185],shimmer:['Shimmer Knight','#ffd54f',8,18,300],sun:['Sun Knight','#ff6d00',
-14,42,420],soul:['Soulfire Knight','#2979ff',22,34,260]},ctx=c.getContext('2d');
+<div id="ui"></div><canvas id="c" width="380" height="200"></canvas>
+<script>window.onerror=function(m,u,l){ui.innerHTML='<p style="color:#ff5252">Err L'+l+': '+m+'</p>';};</script>
+<script>
+const ui=document.getElementById('ui'),c=document.getElementById('c'),ctx=c.getContext('2d');
+const K={fire:['Fire Knight','#ff5722',1,28,320],elec:['Electricity Knight','#00e5ff',5,16,185],
+shimmer:['Shimmer Knight','#ffd54f',8,18,300],sun:['Sun Knight','#ff6d00',14,42,420],
+soul:['Soulfire Knight','#2979ff',22,34,260]};
 let maxL=1,cur='fire',keys={},loop=0;onblur=function(){keys={};};
 onkeydown=onkeyup=function(e){keys[e.code]=e.type[3]==='d';};
 function btn(t,f,col,d){return '<button style="border-color:'+(col||'#7c4dff')+'" '+(d?'disabled':'')+' onclick="'+f+'">'+t+'</button>';}
@@ -26,7 +27,7 @@ function info(t){let b=t?'<b>Producer</b> - Grant<br><br><b>Co-producer</b> - Co
 'A/D: Move | W/Up/Space: Jump & Double Jump | F/Shift/Enter: Shoot';
 ui.innerHTML='<div class="p"><h2 style="color:#ffd54f">'+(t?'Credits':'How to Play')+'</h2><p>'+b+'</p>'+btn('Back','menu()')+'</div>';}
 function chars(){let b='';for(const[k,v]of Object.entries(K))
-b+=btn(v[0]+' (Lvl '+v[2]+')','selK(\''+k+'\')',v[1],maxL<v[2]);
+b+=btn(v[0]+' (Lvl '+v[2]+')',"selK('"+k+"')",v[1],maxL<v[2]);
 ui.innerHTML='<h2 style="color:#ffd54f">Choose Knight</h2>'+b+'<br>'+btn('Back','menu()');}
 function levels(){let b='';for(let l=1;l<=30;l++)
 b+=btn(l===10?'Ogre 10':l===20?'Dragon 20':l===30?'Dark Knight':'Lvl '+l,'play('+l+')',l%10?'#7c4dff':'#ff1744',l>maxL);
@@ -122,4 +123,3 @@ ctx.fillStyle='#76ff0344';ctx.fillRect(bx-18,by-14,36,28);ctx.fillStyle='#33691e
 ctx.fillStyle='#90a4ae';ctx.fillRect(bx-17+sp,by-2,34,4);}else{ctx.fillStyle='#33691e';ctx.fillRect(bx-11,by-14,22,26);
 ctx.fillStyle='#558b2f';ctx.fillRect(bx-8,by-21,16,9);ctx.fillStyle='#fff';ctx.fillRect(bx-6,by-15,2,3);
 ctx.fillRect(bx+4,by-15,2,3);ctx.fillStyle='#ff1744';ctx.fillRect(bx+(bg.d>0?2:-5),by-18,3,2);
-ctx.fillStyle='#5d4037';ctx.fillRect(bx+(bg.d>0?11:-16),by-10,5,18);}
