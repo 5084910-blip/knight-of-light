@@ -1,80 +1,161 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <meta charset="UTF-8">
-  <title>Knight of Light</title>
-  <style>
-    body { background: radial-gradient(circle at top, #2b1654, #090714 75%); color: #fff; font-family: monospace; text-align: center; min-height: 100vh; margin: 0; padding-top: 24px; }
-    canvas { width: 760px; height: 400px; image-rendering: pixelated; background: #141026; display: none; margin: auto; border: 3px solid #7c4dff; box-shadow: 0 0 25px #651fff; }
-    .panel { max-width: 540px; margin: auto; background: #140e2a; border: 2px solid #7c4dff; border-radius: 14px; padding: 22px; box-shadow: 0 0 28px rgba(124,77,255,0.4); }
-    button { background: #1e143b; color: #fff; border: 2px solid #7c4dff; padding: 10px 16px; margin: 4px; border-radius: 8px; font-family: monospace; font-weight: bold; cursor: pointer; }
-    button:disabled { opacity: 0.35; cursor: not-allowed; }
-  </style>
+<meta charset="UTF-8">
+<title>Knight of Light</title>
+<style>
+body{background:radial-gradient(#2b1654,#090714);color:#fff;font-family:monospace;
+text-align:center;min-height:100vh;margin:0;padding-top:24px}
+canvas{width:760px;height:400px;image-rendering:pixelated;background:#141026;
+display:none;margin:auto;border:3px solid #7c4dff;box-shadow:0 0 25px #651fff}
+.p{max-width:520px;margin:auto;background:#140e2a;border:2px solid #7c4dff;
+border-radius:14px;padding:22px;box-shadow:0 0 28px rgba(124,77,255,.4)}
+button{background:#1e143b;color:#fff;border:2px solid #7c4dff;padding:10px 16px;
+margin:4px;border-radius:8px;font-family:monospace;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.35;cursor:not-allowed}
+</style>
 </head>
 <body>
-  <div id="ui"></div>
-  <canvas id="c" width="380" height="200"></canvas>
-  <script>
-    const K = { fire:['Fire Knight','#ff5722',1,28,320], elec:['Electricity Knight','#00e5ff',1,16,185], shimmer:['Shimmer Knight','#ffd54f',5,18,300], sun:['Sun Knight','#ff6d00',12,42,420] };
-    let maxL = 1, cur = 'fire', keys = {}, loop = 0;
-    const ctx = c.getContext('2d', { alpha: false });
-    onkeydown = onkeyup = e => keys[e.code] = e.type[3] === 'd';
-    onblur = () => keys = {};
-    function menu(m = '') {
-      cancelAnimationFrame(loop); loop = 0; c.style.display = 'none';
-      ui.innerHTML = `<div class="panel">${m ? `<p style="color:#ffd54f">${m}</p>` : ''}<h1 style="margin:0 0 8px;color:#ffd54f">KNIGHT OF LIGHT</h1>
-        <h3 style="color:#80d8ff;margin:0 0 18px">Equipped: <span style="color:${K[cur][1]}">${K[cur][0]}</span> | Lvl ${maxL}/20</h3>
-        <button style="border-color:#00e5ff" onclick="levels()">1. Play</button> <button style="border-color:#ffd54f" onclick="chars()">2. Characters</button>
-        <button style="border-color:#e040fb" onclick="info(0)">3. How to Play</button> <button style="border-color:#ff5722" onclick="info(1)">4. Credits</button></div>`;
+<div id="ui"></div>
+<canvas id="c" width="380" height="200"></canvas>
+<script>
+const K={fire:['Fire Knight','#ff5722',1,28,320],
+elec:['Electricity Knight','#00e5ff',1,16,185],
+shimmer:['Shimmer Knight','#ffd54f',5,18,300],
+sun:['Sun Knight','#ff6d00',12,42,420]};
+let maxL=1,cur='fire',keys={},loop=0,ctx=c.getContext('2d',{alpha:false});
+onkeydown=onkeyup=e=>keys[e.code]=e.type[3]==='d';onblur=()=>keys={};
+const btn=(t,fn,col='#7c4dff',dis=0)=>
+`<button style="border-color:${col}" ${dis?'disabled':''} onclick="${fn}">${t}</button>`;
+function menu(m=''){
+  cancelAnimationFrame(loop);loop=0;c.style.display='none';
+  ui.innerHTML=`<div class="p">${m?`<p style="color:#ffd54f">${m}</p>`:''}`+
+  `<h1 style="color:#ffd54f;margin:0 0 8px">KNIGHT OF LIGHT</h1>`+
+  `<h3 style="color:#80d8ff">Equipped: ${K[cur][0]} | Lvl ${maxL}/20</h3>`+
+  btn('1. Play','levels()','#00e5ff')+btn('2. Characters','chars()','#ffd54f')+
+  btn('3. How to Play','info(0)','#e040fb')+btn('4. Credits','info(1)','#ff5722')+'</div>';
+}
+function info(t){
+  const b=t?'<b>Producer</b> - Grant<br><br><b>Co-producer</b> - Cooper':
+  'A/D: Move | W/Up/Space: Jump & Double Jump | F/Shift/Enter: Shoot';
+  ui.innerHTML=`<div class="p"><h2 style="color:#ffd54f">${t?'Credits':'How to Play'}</h2>`+
+  `<p>${b}</p>${btn('Back','menu()')}</div>`;
+}
+function chars(){
+  const b=Object.entries(K).map(([k,v])=>
+  btn(`${v[0]} (Lvl ${v[2]})`,`cur='${k}';chars()`,v[1],maxL<v[2])).join('');
+  ui.innerHTML=`<h2 style="color:#ffd54f">Choose Knight</h2>${b}<br>${btn('Back','menu()')}`;
+}
+function levels(){
+  const b=Array.from({length:20},(_,i)=>i+1).map(l=>btn(l===10?'Ogre 10':
+  l===20?'Dragon 20':'Lvl '+l,`play(${l})`,l%10===0?'#ff1744':'#7c4dff',l>maxL)).join('');
+  ui.innerHTML=`<h2 style="color:#00e5ff">Select Level</h2>`+
+  `<div style="max-width:540px;margin:auto">${b}</div><br>${btn('Back','menu()')}`;
+}
+function play(lvl){
+  cancelAnimationFrame(loop);keys={};c.style.display='block';
+  ui.innerHTML=`<h3 style="color:#ffd54f">Level ${lvl} ${btn('Quit','menu()')}</h3>`;
+  const k=K[cur],boss=lvl%10===0,W=boss?380:1050+lvl*65,id=++loop;
+  const p={x:30,y:140,vx:0,vy:0,hp:100,d:1,j:2,jh:0,t:0,inv:0,hf:0,pu:0};
+  let b=[],z=[],gh=[],sb=[],plats=[{x:0,y:175,w:boss?380:115,h:25}];
+  if(boss)plats.push({x:35,y:128,w:60,h:8},{x:130,y:86,w:62,h:8});
+  else{
+    for(let x=155,y=152;x<W-145;x+=112){
+      y=Math.max(78,Math.min(168,y+(Math.random()*66-33)));
+      const pw=Math.max(46,66-lvl);plats.push({x,y,w:pw,h:9});
+      z.push({x:x+pw/2,y:y-9,a:x+6,b:x+pw-6,d:-1,hp:32+lvl*9});
+      if(Math.random()<.65)gh.push({x:x+pw/2,y:y-36,by:y-36,hp:24+lvl*6,t:0});
     }
-    function info(t) {
-      ui.innerHTML = `<div class="panel"><h2 style="color:#ffd54f">${t ? 'Credits' : 'How to Play'}</h2>
-        <p>${t ? '<b>Producer</b> - Grant<br><br><b>Co-producer</b> - Cooper' : 'A/D: Move | W/Up/Space: Jump & Double Jump | F/Shift/Enter: Shoot'}</p>
-        <button onclick="menu()">Back</button></div>`;
-    }
-    function chars() {
-      const b = Object.entries(K).map(([k, v]) => `<button style="border-color:${v[1]}" ${maxL < v[2] ? 'disabled' : ''} onclick="cur='${k}';chars()">${v[0]} (Lvl ${v[2]})</button>`).join('');
-      ui.innerHTML = `<h2 style="color:#ffd54f">Choose Your Knight</h2>${b}<br><br><button onclick="menu()">Back</button>`;
-    }
-    function levels() {
-      const b = Array.from({ length: 20 }, (_, i) => i + 1).map(l => `<button style="border-color:${l % 10 === 0 ? '#ff1744' : '#7c4dff'}" ${l > maxL ? 'disabled' : ''} onclick="play(${l})">${l === 10 ? 'Ogre 10' : l === 20 ? 'Dragon 20' : 'Lvl ' + l}</button>`).join('');
-      ui.innerHTML = `<h2 style="color:#00e5ff">Select Level (1 - 20)</h2><div style="max-width:540px;margin:auto">${b}</div><br><button onclick="menu()">Back</button>`;
-    }
-    function play(lvl) {
-      cancelAnimationFrame(loop); keys = {}; c.style.display = 'block';
-      ui.innerHTML = `<h3 style="color:#ffd54f">${lvl === 20 ? 'FINAL BOSS: Shadow Dragon' : lvl === 10 ? 'MID-BOSS: Shadow Ogre' : 'Level ' + lvl} | A/D Move, W/Space Double-Jump, F Shoot <button style="padding:4px 10px" onclick="menu()">Quit</button></h3>`;
-      const k = K[cur], boss = lvl % 10 === 0, W = boss ? 380 : 1050 + lvl * 65, p = { x: 30, y: 140, vx: 0, vy: 0, hp: 100, d: 1, j: 2, jh: 0, t: 0, inv: 0, hf: 0, pu: 0 };
-      let b = [], z = [], gh = [], sb = [], plats = [{ x: 0, y: 175, w: boss ? 380 : 115, h: 25 }];
-      if (boss) plats.push({ x: 35, y: 128, w: 60, h: 8 }, { x: 130, y: 86, w: 62, h: 8 });
-      else {
-        for (let x = 155, y = 152; x < W - 145; x += 112, y = Math.max(78, Math.min(168, y + (Math.random() * 66 - 33)))) {
-          const pw = Math.max(46, 66 - lvl); plats.push({ x, y, w: pw, h: 9 }); z.push({ x: x + pw / 2, y: y - 9, a: x + 6, b: x + pw - 6, d: -1, hp: 32 + lvl * 9 });
-          if (Math.random() < 0.65) gh.push({ x: x + pw / 2, y: y - 36, by: y - 36, hp: 24 + lvl * 6, t: Math.random() * 90 });
-        }
-        plats.push({ x: W - 105, y: 160, w: 105, h: 40 });
-      }
-      const drag = boss ? { x: 310, y: lvl === 10 ? 152 : 100, hp: lvl * 68, d: -1, t: 0, og: lvl === 10 } : null, id = ++loop, hurt = d => { p.hp -= d; p.inv = 32; p.hf = 10; };
-      function tick(now) {
-        if (id !== loop) return;
-        const shk = p.hf > 0 ? (p.hf % 2 ? 3 : -3) : 0; ctx.fillStyle = '#141026'; ctx.fillRect(0, 0, 380, 200);
-        p.vx = (keys.ArrowRight || keys.KeyD) ? 2.3 : (keys.ArrowLeft || keys.KeyA) ? -2.3 : 0; if (p.vx) p.d = Math.sign(p.vx);
-        const jp = keys.ArrowUp || keys.KeyW || keys.Space; if (jp && !p.jh && p.j > 0) { p.vy = -5.6; if (p.j === 1) p.pu = 8; p.j--; }
-        p.jh = jp; p.vy += 0.28; p.x = Math.max(8, Math.min(W - 8, p.x + p.vx)); p.y += p.vy;
-        for (const pl of plats) if (p.vy >= 0 && p.x + 4 > pl.x && p.x - 4 < pl.x + pl.w && p.y + 9 >= pl.y && p.y + 9 - p.vy <= pl.y + 6) { p.y = pl.y - 9; p.vy = 0; p.j = 2; }
-        if (p.y > 210) { hurt(40); p.x = Math.max(30, p.x - 75); p.y = 60; p.vy = 0; p.j = 2; }
-        if ((keys.KeyF || keys.ShiftLeft || keys.Enter) && now - p.t > k[4]) { p.t = now; (cur === 'shimmer' ? [-1, 0, 1] : [0]).forEach(vy => b.push({ x: p.x + p.d * 6, y: p.y - 2, vx: p.d * 5, vy })); }
-        const cam = (boss ? 0 : Math.round(Math.max(0, Math.min(W - 380, p.x - 125)))) + shk;
-        for (const pl of plats) if (pl.x + pl.w >= cam && pl.x <= cam + 380) { ctx.fillStyle = '#2a2a42'; ctx.fillRect(pl.x - cam, pl.y, pl.w, pl.h); ctx.fillStyle = '#7c4dff'; ctx.fillRect(pl.x - cam, pl.y, pl.w, 2); }
-        if (!boss) { ctx.fillStyle = '#00e5ff'; ctx.fillRect(W - 48 - cam, 132, 8, 28); ctx.fillStyle = '#fff'; ctx.fillRect(W - 46 - cam, 136, 4, 20); if (Math.abs(p.x - (W - 45)) < 15 && Math.abs(p.y - 145) < 20) { if (lvl === maxL && maxL < 20) maxL++; return menu(`Level ${lvl} Complete!`); } }
-        const px = Math.round(p.x - cam), py = Math.round(p.y), d = p.d, fl = (now >> 7) & 1, sh = cur === 'shimmer', el = cur === 'elec', sn = cur === 'sun';
-        if (p.pu > 0) { p.pu--; ctx.fillStyle = '#84ffff'; ctx.fillRect(px - 8, py + 8, 16, 3); }
-        if (p.inv % 4 < 2) {
-          ctx.fillStyle = p.hf > 5 ? '#fff' : sn ? '#111' : el ? '#0d47a1' : sh ? '#8e1c1c' : '#ff6d00'; ctx.fillRect(px - d * 6 - 3, -4 + py + fl, 6, 11);
-          ctx.fillStyle = p.hf > 5 ? '#ff5252' : sn ? '#212121' : el ? '#b3e5fc' : sh ? '#ffb300' : '#455a64'; ctx.fillRect(px - 4, py - 4, 8, 10); ctx.fillRect(px - 4, py - 12, 8, 8); ctx.fillRect(px - 4, py + 6, 3, 3); ctx.fillRect(px + 1, py + 6, 3, 3);
-          ctx.fillStyle = sn ? '#bf360c' : el ? '#1565c0' : sh ? '#7f1d1d' : '#b71c1c'; ctx.fillRect(px - 5, py + (sh || el ? 1 : -4), 10, 2);
-          if (sn) { ctx.fillStyle = '#ff6d00'; ctx.fillRect(px - 3, py - 15 + fl, 2, 3); ctx.fillRect(px + 1, py - 16 - fl, 2, 3); } else if (el) { ctx.fillStyle = '#29b6f6'; ctx.fillRect(px - d * 5 - 2, py - 14, 4, 4); } else if (!sh) { ctx.fillStyle = '#37474f'; ctx.fillRect(px - 5, py - 16, 2, 4); ctx.fillRect(px + 3, py - 16, 2, 4); }
-          ctx.fillStyle = sn ? '#ff3d00' : sh ? '#212121' : k[1]; ctx.fillRect(px + (d > 0 ? 1 : -4), py - 9, 3, 2); ctx.fillStyle = sn ? '#ff6d00' : el ? '#00e5ff' : sh ? '#424242' : '#ffab00'; ctx.fillRect(px + (d > 0 ? 3 : -11), py + 1, 8, 2);
-        }
-        b = b.filter(o => { o.x += o.vx; o.y += o.vy; ctx.fillStyle = k[1]; const ox = Math.round(o.x - cam), oy = Math.round(o.y), r = sn ? 6 : cur === 'fire' ? 4 : 3; ctx.fillRect(ox - r, oy - r, r * 2, r * 2); let hit = 0; for (const m of z) if (Math.abs(o.x - m.x) < 11 && Math.abs(o.y - m.y) < 11) { m.hp -= k[3]; if (!sn) hit = 1; } for (const g of gh) if (Math.abs(o.x - g.x) < 11 && Math.abs(o.y - g.y) < 11) { g.hp -= k[3]; if (!sn) hit = 1; } if (drag && Math.abs(o.x - drag.x) < 24 && Math.abs(o.y - drag.y) < 26) { drag.hp -= k[3]; if (!sn) hit = 1; } return !hit && o.x > cam - 15 && o.x < cam + 395; });
-        z = z.filter(m => { m.x += m.d * (0.85 + lvl * 0.055); if (m.x < m.a || m.x > m.b) m.d *= -1; if (m.x >= cam - 15 && m.x <= cam + 395) { const zx = Math.round(m.x - cam), zy = Math.round(m.y); ctx.fillStyle = '#08080c'; ctx.fillRect(zx - 3, zy - 4, 6, 13); ctx.fillRect(zx - 4, zy - 11, 7, 7); ctx.fillRect(zx + (m.d > 0 ? 2 : -7), zy - 3, 5, 2); ctx.fillStyle = '#fff'; ctx.fillRect(zx + (m.d > 0 ? 0 : -3), zy - 9, 1, 2); ctx.fillRect(zx + (m.d > 0 ? 2 : -1), zy - 9, 1, 2); ctx.fillRect(zx - 2, zy - 6, 4, 1); } if (p.inv <= 0 && Math.abs(p.x - m.x) < 9 && Math.abs(p.y - m.y) < 11) hurt(24); return m.hp > 0; });
-        gh = gh.filter(g => { g.t++; g.y = g.by + Math.sin(g.t / 14) * 7; if (Math.abs(g.x - p.x) < 190) { const gx = Math.round(g.x - cam), gy = Math.round(g.y); ctx.fillStyle = '#120b24'; ctx.fillRect(gx - 5, gy - 7, 10, 12); ctx.fillRect(gx - 6, gy + 5, 3, 3); ctx.fillRect(gx - 1, gy + 5, 3, 4); ctx.fillRect(gx + 3, gy + 5, 3, 3); ctx.fillStyle = '#e040fb'; ctx.fillRect(gx - 3, gy - 3, 2, 2); ctx.fillRect(gx + 1, gy - 3, 2, 2); if (g.t % 95 === 0) { const a = Math.atan2(p.y - g.y, p.x - g.x); sb.push({ x: g.x, y: g.y, vx: Math.cos(a) * 2.4, vy: Math.sin(a) * 2.4 }); } } if (p.inv <= 0 && Math.abs(p.x - g.x) < 10 && Math.abs(p.y - g.y) < 10) hurt(20); return g.hp > 0; });
+    plats.push({x:W-105,y:160,w:105,h:40});
+  }
+  const drag=boss?{x:310,y:lvl===10?152:100,hp:lvl*68,d:-1,t:0,og:lvl===10}:null;
+  const hurt=d=>{p.hp-=d;p.inv=32;p.hf=10;};
+  function tick(now){
+    if(id!==loop)return;
+    const shk=p.hf>0?(p.hf%2?3:-3):0;ctx.fillStyle='#141026';ctx.fillRect(0,0,380,200);
+    p.vx=(keys.ArrowRight||keys.KeyD)?2.3:(keys.ArrowLeft||keys.KeyA)?-2.3:0;
+    if(p.vx)p.d=Math.sign(p.vx);const jp=keys.ArrowUp||keys.KeyW||keys.Space;
+    if(jp&&!p.jh&&p.j>0){p.vy=-5.6;if(p.j===1)p.pu=8;p.j--;}
+    p.jh=jp;p.vy+=.28;p.x=Math.max(8,Math.min(W-8,p.x+p.vx));p.y+=p.vy;
+    for(const pl of plats)if(p.vy>=0&&p.x+4>pl.x&&p.x-4<pl.x+pl.w&&
+      p.y+9>=pl.y&&p.y+9-p.vy<=pl.y+6){p.y=pl.y-9;p.vy=0;p.j=2;}
+    if(p.y>210){hurt(40);p.x=Math.max(30,p.x-75);p.y=60;p.vy=0;p.j=2;}
+    if((keys.KeyF||keys.ShiftLeft||keys.Enter)&&now-p.t>k[4]){p.t=now;
+      (cur==='shimmer'?[-1,0,1]:[0]).forEach(vy=>
+      b.push({x:p.x+p.d*6,y:p.y-2,vx:p.d*5,vy}));}
+    const cam=(boss?0:Math.round(Math.max(0,Math.min(W-380,p.x-125))))+shk;
+    for(const pl of plats)if(pl.x+pl.w>=cam&&pl.x<=cam+380){
+      ctx.fillStyle='#2a2a42';ctx.fillRect(pl.x-cam,pl.y,pl.w,pl.h);
+      ctx.fillStyle='#7c4dff';ctx.fillRect(pl.x-cam,pl.y,pl.w,2);}
+    if(!boss){ctx.fillStyle='#00e5ff';ctx.fillRect(W-48-cam,132,8,28);
+      if(Math.abs(p.x-(W-45))<15&&Math.abs(p.y-145)<20){
+        if(lvl===maxL&&maxL<20)maxL++;return menu(`Level ${lvl} Complete!`);}}
+    const px=Math.round(p.x-cam),py=Math.round(p.y),d=p.d,fl=(now>>7)&1;
+    const sh=cur==='shimmer',el=cur==='elec',sn=cur==='sun';
+    if(p.pu>0){p.pu--;ctx.fillStyle='#84ffff';ctx.fillRect(px-8,py+8,16,3);}
+    if(p.inv%4<2){
+      ctx.fillStyle=p.hf>5?'#fff':sn?'#111':el?'#0d47a1':sh?'#8e1c1c':'#ff6d00';
+      ctx.fillRect(px-d*6-3,-4+py+fl,6,11);
+      ctx.fillStyle=p.hf>5?'#ff5252':sn?'#212121':el?'#b3e5fc':sh?'#ffb300':'#455a64';
+      ctx.fillRect(px-4,py-4,8,10);ctx.fillRect(px-4,py-12,8,8);
+      ctx.fillRect(px-4,py+6,3,3);ctx.fillRect(px+1,py+6,3,3);
+      ctx.fillStyle=sn?'#ff3d00':sh?'#212121':k[1];ctx.fillRect(px+(d>0?1:-4),py-9,3,2);
+      ctx.fillStyle=sn?'#ff6d00':el?'#00e5ff':sh?'#424242':'#ffab00';
+      ctx.fillRect(px+(d>0?3:-11),py+1,8,2);}
+    b=b.filter(o=>{o.x+=o.vx;o.y+=o.vy;ctx.fillStyle=k[1];
+      const ox=Math.round(o.x-cam),oy=Math.round(o.y),r=sn?6:cur==='fire'?4:3;
+      ctx.fillRect(ox-r,oy-r,r*2,r*2);let hit=0;
+      for(const m of z)if(Math.abs(o.x-m.x)<11&&Math.abs(o.y-m.y)<11){
+        m.hp-=k[3];if(!sn)hit=1;}
+      for(const g of gh)if(Math.abs(o.x-g.x)<11&&Math.abs(o.y-g.y)<11){
+        g.hp-=k[3];if(!sn)hit=1;}
+      if(drag&&Math.abs(o.x-drag.x)<24&&Math.abs(o.y-drag.y)<26){
+        drag.hp-=k[3];if(!sn)hit=1;}
+      return !hit&&o.x>cam-15&&o.x<cam+395;});
+    z=z.filter(m=>{m.x+=m.d*(.85+lvl*.055);if(m.x<m.a||m.x>m.b)m.d*=-1;
+      if(m.x>=cam-15&&m.x<=cam+395){const zx=Math.round(m.x-cam),zy=Math.round(m.y);
+        ctx.fillStyle='#08080c';ctx.fillRect(zx-3,zy-4,6,13);ctx.fillRect(zx-4,zy-11,7,7);
+        ctx.fillStyle='#fff';ctx.fillRect(zx,zy-9,1,2);ctx.fillRect(zx+2,zy-9,1,2);}
+      if(p.inv<=0&&Math.abs(p.x-m.x)<9&&Math.abs(p.y-m.y)<11)hurt(24);return m.hp>0;});
+    gh=gh.filter(g=>{g.t++;g.y=g.by+Math.sin(g.t/14)*7;
+      if(Math.abs(g.x-p.x)<190){const gx=Math.round(g.x-cam),gy=Math.round(g.y);
+        ctx.fillStyle='#120b24';ctx.fillRect(gx-5,gy-7,10,12);
+        ctx.fillStyle='#e040fb';ctx.fillRect(gx-3,gy-3,2,2);ctx.fillRect(gx+1,gy-3,2,2);
+        if(g.t%95===0){const a=Math.atan2(p.y-g.y,p.x-g.x);
+          sb.push({x:g.x,y:g.y,vx:Math.cos(a)*2.4,vy:Math.sin(a)*2.4});}}
+      if(p.inv<=0&&Math.abs(p.x-g.x)<10&&Math.abs(p.y-g.y)<10)hurt(20);return g.hp>0;});
+    sb=sb.filter(s=>{s.x+=s.vx;s.y+=s.vy;
+      const sx=Math.round(s.x-cam),sy=Math.round(s.y);
+      ctx.fillStyle='#7c4dff';ctx.fillRect(sx-3,sy-3,6,6);
+      if(p.inv<=0&&Math.abs(p.x-s.x)<7&&Math.abs(p.y-s.y)<9){hurt(18);return 0;}
+      return s.x>cam-20&&s.x<cam+400&&s.y>-10&&s.y<210;});
+    if(drag){drag.t++;const br=(drag.t%125)>72,wf=((now>>7)&1)*6;
+      const dx=Math.round(drag.x-cam),dy=Math.round(drag.y);
+      if(drag.og){drag.x+=drag.d*1.85;if(drag.x<150||drag.x>345)drag.d*=-1;
+        ctx.fillStyle='#140e1f';ctx.fillRect(dx-12,dy-14,24,36);
+        ctx.fillStyle='#37324a';ctx.fillRect(dx-14,dy-13,28,20);
+        ctx.fillStyle='#e0e0e0';ctx.fillRect(dx-10,dy-36,3,8);ctx.fillRect(dx+7,dy-36,3,8);
+        ctx.fillStyle='#ff1744';ctx.fillRect(dx-3,dy-23,5,2);
+        if(br){ctx.fillStyle='#aa00ff';ctx.fillRect(dx-190,168,180,7);
+          if(p.inv<=0&&p.x<drag.x&&p.x>drag.x-190&&p.y>152)hurt(28);}}
+      else{drag.y+=drag.d*1.9;if(drag.y<52||drag.y>158)drag.d*=-1;
+        ctx.fillStyle='#3a3a44';ctx.fillRect(dx+4,dy-26+wf,24,18);
+        ctx.fillStyle='#5c5c68';ctx.fillRect(dx-4,dy-2,20,16);ctx.fillRect(dx-18,dy-6,14,14);
+        if(br){ctx.fillStyle='#aa00ff';ctx.fillRect(dx-240,dy-8,220,18);
+          if(p.inv<=0&&p.x<drag.x-15&&p.x>drag.x-240&&Math.abs(p.y-drag.y)<15)hurt(28);}}}
+    if(p.hf>0){p.hf--;ctx.fillStyle='rgba(255,23,68,.38)';ctx.fillRect(0,0,380,200);}
+    if(p.inv>0)p.inv--;ctx.fillStyle='#fff';ctx.font='bold 9px monospace';
+    ctx.fillText(`HP:${Math.max(0,p.hp)}`+(drag?` | Boss:${Math.max(0,drag.hp)}`:''),8,13);
+    if(p.hp<=0)return menu('Defeated! Try again.');
+    if(drag&&drag.hp<=0){if(lvl===maxL&&maxL<20)maxL++;return menu('Boss Defeated!');}
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+ui.innerHTML=`<div class="p"><h1 style="color:#ffd54f">KNIGHT OF LIGHT</h1>`+
+`<p style="color:#80d8ff">Choose Your Warrior</p>`+
+btn('Fire Knight',"cur='fire';menu()", '#ff5722')+
+btn('Electricity Knight',"cur='elec';menu()", '#00e5ff')+'</div>';
+</script>
+</body>
+</html>
