@@ -21,28 +21,16 @@ button:disabled{opacity:.35;cursor:not-allowed}
 <canvas id="c" width="380" height="200"></canvas>
 <script>
 const ui=document.getElementById('ui'),c=document.getElementById('c'),ctx=c.getContext('2d');
-const K={
-  fire:['Fire Knight','#ff5722',1,28,220,2.8],
-  elec:['Electricity Knight','#00e5ff',4,16,145,3.8],
-  shimmer:['Shimmer Knight','#ffd54f',7,18,210,3.3],
-  sun:['Sun Knight','#ff6d00',12,42,290,2.8],
-  soul:['Soulfire Knight','#2979ff',18,34,190,2.9]
-};
+const K={fire:['Fire Knight','#ff5722',1,28,220,2.8],elec:['Electricity Knight','#00e5ff',4,16,145,3.8],shimmer:['Shimmer Knight','#ffd54f',7,18,210,3.3],sun:['Sun Knight','#ff6d00',12,42,290,2.8],soul:['Soulfire Knight','#2979ff',18,34,190,2.9]};
 const SUP=['SOLAR NOVA','CHAIN LIGHTNING','SHIMMER VOLLEY','METEOR STORM','SOUL ANNIHILATION'];
-let kLvl={fire:1,elec:1,shimmer:1,sun:1,soul:1},stage=1,crystals=0,cur='fire',keys={},loop=0,t=0;
-let p,ens,blts,drops,fx=[],curL,spT,left;
+let kLvl={fire:1,elec:1,shimmer:1,sun:1,soul:1},stage=1,crystals=0,cur='fire',keys={},loop=0,t=0,p,ens,blts,drops,fx=[],curL,spT,left;
 
 onblur=()=>keys={};
 onkeydown=onkeyup=e=>keys[e.code]=e.type==='keydown';
 
 document.addEventListener('click',e=>{
   if(e.target.tagName!=='BUTTON'||e.target.disabled)return;
-  for(let i=0;i<8;i++){
-    const s=document.createElement('div'),a=i*.785,d=22;
-    s.className='spark';
-    s.style.cssText=`left:${e.clientX}px;top:${e.clientY}px;background:${e.target.style.borderColor||'#ffd54f'};--x:${Math.cos(a)*d}px;--y:${Math.sin(a)*d}px`;
-    document.body.appendChild(s);setTimeout(()=>s.remove(),400);
-  }
+  for(let i=0;i<8;i++){const s=document.createElement('div'),a=i*.785;s.className='spark';s.style.cssText=`left:${e.clientX}px;top:${e.clientY}px;background:${e.target.style.borderColor||'#ffd54f'};--x:${Math.cos(a)*22}px;--y:${Math.sin(a)*22}px`;document.body.appendChild(s);setTimeout(()=>s.remove(),400)}
 });
 
 c.addEventListener('mousedown',e=>{
@@ -59,40 +47,28 @@ function menu(msg=''){
   cancelAnimationFrame(loop);c.style.display='none';ui.style.display='block';ui.innerHTML='';
   const box=document.createElement('div');box.className='box';
   box.innerHTML=`<h2 style="color:#ffd54f;margin:0 0 6px">KNIGHT OF LIGHT</h2>${msg?`<div style="color:#00e5ff;margin-bottom:6px">${msg}</div>`:''}<div style="color:#b39ddb;margin-bottom:4px">Stage: ${stage} | <span style="color:#e040fb">✦ ${crystals}</span></div><div style="font-size:11px;color:#69f0ae;margin-bottom:8px">Super [E / Shift]: ${SUP[(stage-1)%5]}</div>`;
-  for(const id in K){
-    const[n,col,u]=K[id],lock=stage<u,b=btn(lock?`${n} (Stg ${u})`:`${n} [${kLvl[id]>=10?'MAX':'Lv.'+kLvl[id]}]`,col,lock,()=>{cur=id;menu()});
-    if(cur===id){b.style.background=col;b.style.color='#120b29'}
-    box.appendChild(b);
-  }
+  for(const id in K){const[n,col,u]=K[id],lock=stage<u,b=btn(lock?`${n} (Stg ${u})`:`${n} [${kLvl[id]>=10?'MAX':'Lv.'+kLvl[id]}]`,col,lock,()=>{cur=id;menu()});if(cur===id){b.style.background=col;b.style.color='#120b29'}box.appendChild(b)}
   const s=stats(cur),cost=s.lv*5,shop=document.createElement('div');shop.className='shop';
   shop.innerHTML=`<div style="margin-bottom:6px"><b style="color:${s.col}">${s.n} (Lv.${s.lv}/10)</b><br>ATK: ${s.atk} | HP: ${s.hp} | SPD: ${s.spd}</div>`;
   shop.appendChild(s.lv>=10?btn('MAX LEVEL','#ffd54f',true):btn(`UPGRADE (${cost} ✦)`,'#e040fb',crystals<cost,()=>{crystals-=cost;kLvl[cur]++;menu(`${s.n} Lv.${kLvl[cur]}!`)}));
-  box.appendChild(shop);
-  box.appendChild(btn(`PLAY STAGE ${stage}`,'#69f0ae',false,()=>start(stage)));
-  ui.appendChild(box);
+  box.appendChild(shop);box.appendChild(btn(`PLAY STAGE ${stage}`,'#69f0ae',false,()=>start(stage)));ui.appendChild(box);
 }
 
 function start(lvl){
-  curL=lvl;ui.style.display='none';c.style.display='block';
-  const s=stats(cur);
+  curL=lvl;ui.style.display='none';c.style.display='block';const s=stats(cur);
   p={x:40,y:100,col:s.col,atk:s.atk,hp:s.hp,max:s.hp,spd:s.spd,dir:1,cd:0,inv:0,m:0,sup:50};
-  ens=[];blts=[];drops=[];fx=[];left=5+lvl*2;spT=20;
-  loop=requestAnimationFrame(tick);
+  ens=[];blts=[];drops=[];fx=[];left=5+lvl*2;spT=20;loop=requestAnimationFrame(tick);
 }
 
-function hitEnemy(e,dmg){
-  e.hp-=dmg;
-  if(e.hp<=0&&ens.includes(e)){drops.push({x:e.x+5,y:e.y+6,val:e.val});ens.splice(ens.indexOf(e),1);left--}
-}
+const hit=(e,d)=>{e.hp-=d;if(e.hp<=0&&ens.includes(e)){drops.push({x:e.x+5,y:e.y+6,val:e.val});ens.splice(ens.indexOf(e),1);left--}};
 
 function useSuper(){
-  p.sup=0;p.inv=25;const type=(curL-1)%5;
-  fx.push({x:p.x+6,y:p.y+7,r:4,l:16,col:p.col});
+  p.sup=0;p.inv=25;const type=(curL-1)%5;fx.push({x:p.x+6,y:p.y+7,r:4,l:16,col:p.col});
   if(type===0)for(let i=0;i<12;i++){const a=i*.523;blts.push({x:p.x+6,y:p.y+6,vx:Math.cos(a)*5,vy:Math.sin(a)*5,l:45,p:1,dmg:p.atk*1.8})}
-  else if(type===1)ens.slice(0,5).forEach(e=>{fx.push({x:e.x+6,y:e.y+7,r:2,l:14,col:'#00e5ff',line:[p.x+6,p.y+6]});hitEnemy(e,p.atk*2.5)});
+  else if(type===1)ens.slice(0,5).forEach(e=>{fx.push({x:e.x+6,y:e.y+7,r:2,l:14,col:'#00e5ff',line:[p.x+6,p.y+6]});hit(e,p.atk*2.5)});
   else if(type===2)for(let i=-3;i<=3;i++){const a=i*.22;blts.push({x:p.x+(p.dir>0?14:-10),y:p.y+6,vx:p.dir*Math.cos(a)*6,vy:Math.sin(a)*6,l:45,p:1,dmg:p.atk*1.6})}
-  else if(type===3)for(let i=0;i<10;i++){const tE=ens[i%ens.length],mx=tE?tE.x+6:30+Math.random()*320,my=tE?tE.y+7:30+Math.random()*150;fx.push({x:mx,y:my,r:3,l:16,col:'#ff6d00'});[...ens].forEach(e=>{if(Math.hypot(e.x+6-mx,e.y+7-my)<28)hitEnemy(e,p.atk*2.2)})}
-  else{p.hp=Math.min(p.max,p.hp+Math.round(p.max*.35));[...ens].forEach(e=>hitEnemy(e,p.atk*2.8))}
+  else if(type===3)for(let i=0;i<10;i++){const tE=ens[i%ens.length],mx=tE?tE.x+6:30+Math.random()*320,my=tE?tE.y+7:30+Math.random()*150;fx.push({x:mx,y:my,r:3,l:16,col:'#ff6d00'});[...ens].forEach(e=>{if(Math.hypot(e.x+6-mx,e.y+7-my)<28)hit(e,p.atk*2.2)})}
+  else{p.hp=Math.min(p.max,p.hp+Math.round(p.max*.35));[...ens].forEach(e=>hit(e,p.atk*2.8))}
 }
 
 function tick(){
@@ -111,19 +87,12 @@ function tick(){
   blts=blts.filter(b=>{
     b.x+=b.vx;b.y+=b.vy;if(--b.l<=0||b.x<-10||b.x>390||b.y<16||b.y>210)return false;
     const h=ens.find(e=>b.x<e.x+14&&b.x+10>e.x&&b.y<e.y+16&&b.y+5>e.y);
-    if(h){h.x+=b.vx>0?3:-3;fx.push({x:b.x+4,y:b.y+2,r:1,l:8,col:'#fff'});p.sup=Math.min(100,p.sup+12);hitEnemy(h,b.dmg||p.atk);return!!b.p}
+    if(h){h.x+=b.vx>0?3:-3;fx.push({x:b.x+4,y:b.y+2,r:1,l:8,col:'#fff'});p.sup=Math.min(100,p.sup+12);hit(h,b.dmg||p.atk);return!!b.p}
     return true;
   });
-  drops=drops.filter(cr=>{
-    const d=Math.hypot(p.x+6-cr.x,p.y+8-cr.y);
-    if(d<45){const a=Math.atan2(p.y+8-cr.y,p.x+6-cr.x);cr.x+=Math.cos(a)*3.2;cr.y+=Math.sin(a)*3.2}
-    if(d<12){crystals+=cr.val;return false}return true;
-  });
+  drops=drops.filter(cr=>{const d=Math.hypot(p.x+6-cr.x,p.y+8-cr.y);if(d<45){const a=Math.atan2(p.y+8-cr.y,p.x+6-cr.x);cr.x+=Math.cos(a)*3.2;cr.y+=Math.sin(a)*3.2}if(d<12){crystals+=cr.val;return false}return true});
   fx=fx.filter(f=>{f.r+=1.6;return--f.l>0});
-  for(const e of ens){
-    const a=Math.atan2(p.y-e.y,p.x-e.x);e.dir=Math.cos(a)>=0?1:-1;e.x+=Math.cos(a)*e.spd;e.y+=Math.sin(a)*e.spd;
-    if(!p.inv&&p.x<e.x+12&&p.x+12>e.x&&p.y<e.y+14&&p.y+14>e.y){p.hp-=e.dmg;p.inv=38;if(p.hp<=0)return menu(`DEFEATED ON STAGE ${curL}`)}
-  }
+  for(const e of ens){const a=Math.atan2(p.y-e.y,p.x-e.x);e.dir=Math.cos(a)>=0?1:-1;e.x+=Math.cos(a)*e.spd;e.y+=Math.sin(a)*e.spd;if(!p.inv&&p.x<e.x+12&&p.x+12>e.x&&p.y<e.y+14&&p.y+14>e.y){p.hp-=e.dmg;p.inv=38;if(p.hp<=0)return menu(`DEFEATED ON STAGE ${curL}`)}}
   if(left<=0){drops.forEach(cr=>crystals+=cr.val);if(curL===stage)stage++;return menu(`STAGE ${curL} CLEARED!`)}
   draw();loop=requestAnimationFrame(tick);
 }
@@ -136,32 +105,21 @@ function draw(){
     const x=Math.round(e.x),y=Math.round(e.y+(e.w?Math.sin(t*.2+e.x)*1.5:0)),s=Math.floor(t/6)%2;
     ctx.fillStyle=e.w?'#00838f':'#4a148c';ctx.fillRect(x+2,y+2,10,11);
     ctx.fillStyle=e.w?'#00acc1':'#9c27b0';ctx.fillRect(x+2,e.w?y+12+s:y-1,3,3);ctx.fillRect(x+9,e.w?y+12+(1-s):y-1,3,3);
-    ctx.fillStyle=e.w?'#84ffff':'#ff1744';const ex=e.dir>0?x+5:x+3;ctx.fillRect(ex,y+4,2,2);ctx.fillRect(ex+4,y+4,2,2);
-    ctx.fillRect(x,y-4,14*(e.hp/e.max),2);
+    ctx.fillStyle=e.w?'#84ffff':'#ff1744';const ex=e.dir>0?x+5:x+3;ctx.fillRect(ex,y+4,2,2);ctx.fillRect(ex+4,y+4,2,2);ctx.fillRect(x,y-4,14*(e.hp/e.max),2);
   });
   if(p.inv%4<2){
     const x=Math.round(p.x),s=p.m?Math.floor(t/5)%2:0,y=Math.round(p.y)+s;
-    ctx.fillStyle='#311b92';ctx.fillRect(p.dir>0?x:x+9,y+5,4,8);
-    ctx.fillStyle='#546e7a';ctx.fillRect(x+3,y+12-s,3,4);ctx.fillRect(x+8,y+11+s,3,4);
-    ctx.fillStyle='#eceff1';ctx.fillRect(x+2,y+1,10,11);
-    ctx.fillStyle=p.col;ctx.fillRect(x+5,y+7,4,4);ctx.fillRect(p.dir>0?x+2:x+8,y-1,4,2);
-    ctx.fillStyle='#120b29';ctx.fillRect(p.dir>0?x+5:x+2,y+3,7,2);
-    ctx.fillStyle=p.col;ctx.fillRect(p.dir>0?x+7:x+3,y+3,4,2);
-    ctx.fillRect(p.dir>0?x+12:x-2,p.cd>10?y+6:y+2,p.cd>10?6:2,p.cd>10?2:6);
+    ctx.fillStyle='#311b92';ctx.fillRect(p.dir>0?x:x+9,y+5,4,8);ctx.fillStyle='#546e7a';ctx.fillRect(x+3,y+12-s,3,4);ctx.fillRect(x+8,y+11+s,3,4);
+    ctx.fillStyle='#eceff1';ctx.fillRect(x+2,y+1,10,11);ctx.fillStyle=p.col;ctx.fillRect(x+5,y+7,4,4);ctx.fillRect(p.dir>0?x+2:x+8,y-1,4,2);
+    ctx.fillStyle='#120b29';ctx.fillRect(p.dir>0?x+5:x+2,y+3,7,2);ctx.fillStyle=p.col;ctx.fillRect(p.dir>0?x+7:x+3,y+3,4,2);ctx.fillRect(p.dir>0?x+12:x-2,p.cd>10?y+6:y+2,p.cd>10?6:2,p.cd>10?2:6);
   }
   blts.forEach(b=>{ctx.fillStyle=p.col;ctx.fillRect(b.x,b.y,10,4);ctx.fillStyle='#fff';ctx.fillRect(b.x+2,b.y+1,6,2)});
-  fx.forEach(f=>{
-    ctx.strokeStyle=f.col;ctx.globalAlpha=f.l/16;
-    if(f.line){ctx.beginPath();ctx.moveTo(f.line[0],f.line[1]);ctx.lineTo(f.x,f.y);ctx.stroke()}
-    ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,6.28);ctx.stroke();ctx.globalAlpha=1;
-  });
-  ctx.fillStyle='#1a1238';ctx.fillRect(0,0,380,18);
-  ctx.fillStyle='#311b92';ctx.fillRect(5,5,58,8);ctx.fillRect(114,5,52,8);
-  ctx.fillStyle=p.col;ctx.fillRect(5,5,Math.max(0,58*(p.hp/p.max)),8);
-  ctx.fillStyle=p.sup>=100?(t%8<4?'#ffd54f':'#69f0ae'):'#00e5ff';ctx.fillRect(114,5,52*(p.sup/100),8);
-  ctx.fillStyle='#fff';ctx.font='9px monospace';ctx.textAlign='left';
-  ctx.fillText(`${Math.max(0,p.hp)}/${p.max}`,67,12);
-  ctx.fillText(p.sup>=100?'[E]SUPER!':'SUP',170,12);
+  fx.forEach(f=>{ctx.strokeStyle=f.col;ctx.globalAlpha=f.l/16;if(f.line){ctx.beginPath();ctx.moveTo(f.line[0],f.line[1]);ctx.lineTo(f.x,f.y);ctx.stroke()}ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,6.28);ctx.stroke();ctx.globalAlpha=1});
+  ctx.fillStyle='#1a1238';ctx.fillRect(0,0,380,18);ctx.fillStyle='#311b92';ctx.fillRect(5,5,58,8);ctx.fillRect(114,5,52,8);
+  ctx.fillStyle=p.col;ctx.fillRect(5,5,Math.max(0,58*(p.hp/p.max)),8);ctx.fillStyle=p.sup>=100?(t%8<4?'#ffd54f':'#69f0ae'):'#00e5ff';ctx.fillRect(114,5,52*(p.sup/100),8);
+  ctx.fillStyle='#fff';ctx.font='9px monospace';ctx.textAlign='left';ctx.fillText(`${Math.max(0,p.hp)}/${p.max}`,67,12);ctx.fillText(p.sup>=100?'[E]SUPER!':'SUP',170,12);
+  ctx.fillStyle='#e040fb';ctx.fillText(`✦${crystals}`,224,12);ctx.fillStyle='#fff';ctx.textAlign='right';ctx.fillText(`STG ${curL} | FOES:${left}`,375,12);
+}
 
 menu();
 </script>
