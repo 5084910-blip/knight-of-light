@@ -4,12 +4,16 @@
 <meta charset="UTF-8">
 <title>Knight of Light</title>
 <style>
-  body { background:#120b29; color:#fff; font:14px monospace; text-align:center; margin:20px }
-  canvas { width:760px; height:400px; image-rendering:pixelated; background:#141026; display:none; margin:auto; border:3px solid #7c4dff }
+  body { background:#120b29; color:#fff; font:14px monospace; text-align:center; margin:20px; overflow-x:hidden }
+  canvas { width:760px; height:400px; image-rendering:pixelated; background:#141026; display:none; margin:auto; border:3px solid #7c4dff; cursor:crosshair }
   .box { max-width:520px; margin:auto; background:#1a1238; border:2px solid #7c4dff; border-radius:12px; padding:16px }
-  button { background:#25194d; color:#fff; border:2px solid #7c4dff; padding:7px 12px; margin:3px; border-radius:8px; font:bold 12px monospace; cursor:pointer }
+  button { background:#25194d; color:#fff; border:2px solid #7c4dff; padding:7px 12px; margin:3px; border-radius:8px; font:bold 12px monospace; cursor:pointer; transition:transform .12s ease, box-shadow .12s ease }
+  button:hover:not(:disabled) { transform:translateY(-2px); box-shadow:0 4px 10px rgba(124,77,255,.4) }
+  button:active:not(:disabled) { transform:scale(.92) translateY(1px) }
   button:disabled { opacity:.35; cursor:not-allowed }
   .shop { background:#120b29; border:1px solid #512da8; border-radius:8px; padding:10px; margin:10px 0 }
+  .spark { position:fixed; width:6px; height:6px; border-radius:50%; pointer-events:none; animation:pop .45s ease-out forwards; z-index:99 }
+  @keyframes pop { to { transform:translate(var(--dx), var(--dy)) scale(0); opacity:0 } }
 </style>
 </head>
 <body>
@@ -26,10 +30,39 @@ const K = {
 };
 let kLvl = { fire: 1, elec: 1, shimmer: 1, sun: 1, soul: 1 };
 let stage = 1, crystals = 0, cur = 'fire', keys = {}, loop = 0, tickN = 0;
-let p, ens, blts, drops, curL, spT, left;
+let p, ens, blts, drops, fx = [], curL, spT, left;
 
 onblur = () => keys = {};
 onkeydown = onkeyup = e => keys[e.code] = e.type === 'keydown';
+
+function burst(x, y, col = '#ffd54f') {
+  for (let i = 0; i < 8; i++) {
+    const s = document.createElement('div');
+    const a = (Math.PI * 2 * i) / 8, d = 18 + Math.random() * 18;
+    s.className = 'spark';
+    s.style.cssText = `left:${x - 3}px;top:${y - 3}px;background:${col};--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d}px`;
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 460);
+  }
+}
+
+document.addEventListener('click', e => {
+  if (e.target.tagName === 'BUTTON' && !e.target.disabled) {
+    burst(e.clientX, e.clientY, e.target.style.borderColor || '#ffd54f');
+  }
+});
+
+c.addEventListener('mousedown', e => {
+  if (!p) return;
+  const r = c.getBoundingClientRect();
+  const gx = (e.clientX - r.left) * (c.width / r.width);
+  const gy = (e.clientY - r.top) * (c.height / r.height);
+  fx.push({ x: gx, y: gy, r: 2, life: 14, col: p.col });
+  if (!p.cd) {
+    p.cd = (cur === 'elec' || cur === 'shimmer') ? 13 : 18;
+    blts.push({ x: p.x + (p.dir > 0 ? 14 : -10), y: p.y + 6, vx: p.dir * 5.5, life: 45 });
+  }
+});
 
 function stats(id) {
   const [name, col, unlock, atk, hp, spd] = K[id], lv = kLvl[id] - 1;
@@ -41,7 +74,7 @@ function btn(text, col, disabled, fn) {
   b.textContent = text;
   b.style.borderColor = col;
   b.disabled = disabled;
-  b.onclick = fn;
+  if (fn) b.onclick = () => setTimeout(fn, 110);
   return b;
 }
 
@@ -77,7 +110,11 @@ function menu(msg = '') {
   );
   box.appendChild(shop);
   box.appendChild(btn(`PLAY STAGE ${stage}`, '#69f0ae', false, () => start(stage)));
-  box.innerHTML += `<div style="font-size:11px;color:#9575cd;margin-top:8px">WASD/Arrows: Move | Space: Attack | Esc: Menu</div>`;
+
+  const tip = document.createElement('div');
+  tip.style.cssText = 'font-size:11px;color:#9575cd;margin-top:8px';
+  tip.textContent = 'WASD/Arrows: Move | Space or Click: Attack | Esc: Menu';
+  box.appendChild(tip);
   ui.appendChild(box);
 }
 
@@ -85,7 +122,7 @@ function start(lvl) {
   curL = lvl; ui.style.display = 'none'; c.style.display = 'block';
   const s = stats(cur);
   p = { x: 40, y: 100, col: s.col, atk: s.atk, hp: s.hp, max: s.hp, spd: s.spd, dir: 1, cd: 0, inv: 0, move: false };
-  ens = []; blts = []; drops = []; left = 4 + lvl * 2; spT = 20;
+  ens = []; blts = []; drops = []; fx = []; left = 4 + lvl * 2; spT = 20;
   loop = requestAnimationFrame(tick);
 }
 
@@ -125,6 +162,7 @@ function tick() {
     const hit = ens.find(e => b.x < e.x + 14 && b.x + 10 > e.x && b.y < e.y + 16 && b.y + 5 > e.y);
     if (hit) {
       hit.hp -= p.atk; hit.x += b.vx > 0 ? 4 : -4;
+      fx.push({ x: b.x + 4, y: b.y + 2, r: 1, life: 8, col: '#fff' });
       if (hit.hp <= 0) { drops.push({ x: hit.x + 5, y: hit.y + 6, val: hit.val }); ens.splice(ens.indexOf(hit), 1); left--; }
       return false;
     }
@@ -137,6 +175,8 @@ function tick() {
     if (dist < 12) { crystals += cr.val; return false; }
     return true;
   });
+
+  fx = fx.filter(f => { f.r += 1.4; return --f.life > 0; });
 
   for (const e of ens) {
     const a = Math.atan2(p.y - e.y, p.x - e.x);
@@ -166,14 +206,12 @@ function draw() {
     if (g < 200) { ctx.beginPath(); ctx.moveTo(0, g + 18); ctx.lineTo(380, g + 18); ctx.stroke(); }
   }
 
-  // Crystals
   drops.forEach((cr, i) => {
     const cx = Math.round(cr.x), cy = Math.round(cr.y + Math.sin(tickN * 0.25 + i));
     ctx.fillStyle = '#aa00ff'; ctx.fillRect(cx - 2, cy - 2, 5, 5);
     ctx.fillStyle = '#f3e5f5'; ctx.fillRect(cx - 1, cy - 1, 2, 2);
   });
 
-  // Enemies
   ens.forEach(e => {
     const x = Math.round(e.x), y = Math.round(e.y + (e.wraith ? Math.sin(tickN * 0.2 + e.x) * 1.5 : 0));
     const step = Math.floor(tickN / 6) % 2;
@@ -188,34 +226,11 @@ function draw() {
     ctx.fillRect(x, y - 4, 14 * (e.hp / e.max), 2);
   });
 
-  // Knight
   if (p.inv % 4 < 2) {
     const x = Math.round(p.x), step = p.move ? Math.floor(tickN / 5) % 2 : 0, y = Math.round(p.y) + step;
     ctx.fillStyle = '#311b92'; ctx.fillRect(p.dir > 0 ? x : x + 9, y + 5, 4, 8);
     ctx.fillStyle = '#546e7a'; ctx.fillRect(x + 3, y + 12 - step, 3, 4); ctx.fillRect(x + 8, y + 11 + step, 3, 4);
     ctx.fillStyle = '#eceff1'; ctx.fillRect(x + 2, y + 1, 10, 11);
-    ctx.fillStyle = p.col; ctx.fillRect(x + 5, y + 7, 4, 4); ctx.fillRect(p.dir > 0 ? x + 2 : x + 8, y - 1, 4, 2);
-    ctx.fillStyle = '#120b29'; ctx.fillRect(p.dir > 0 ? x + 5 : x + 2, y + 3, 7, 2);
-    ctx.fillStyle = p.col; ctx.fillRect(p.dir > 0 ? x + 7 : x + 3, y + 3, 4, 2);
-    ctx.fillRect(p.dir > 0 ? x + 12 : x - 2, p.cd > 10 ? y + 6 : y + 2, p.cd > 10 ? 6 : 2, p.cd > 10 ? 2 : 6);
-  }
-
-  // Projectiles
-  blts.forEach(b => {
-    ctx.fillStyle = p.col; ctx.fillRect(b.x, b.y, 10, 4);
-    ctx.fillStyle = '#fff'; ctx.fillRect(b.x + 2, b.y + 1, 6, 2);
-  });
-
-  // HUD
-  ctx.fillStyle = '#1a1238'; ctx.fillRect(0, 0, 380, 18);
-  ctx.fillStyle = '#311b92'; ctx.fillRect(6, 5, 75, 8);
-  ctx.fillStyle = p.col; ctx.fillRect(6, 5, Math.max(0, 75 * (p.hp / p.max)), 8);
-  ctx.fillStyle = '#fff'; ctx.font = '10px monospace'; ctx.textAlign = 'left';
-  ctx.fillText(`HP ${Math.max(0, p.hp)}/${p.max}`, 86, 12);
-  ctx.fillStyle = '#e040fb'; ctx.fillText(`✦ ${crystals}`, 180, 12);
-  ctx.fillStyle = '#fff'; ctx.textAlign = 'right';
-  ctx.fillText(`STG ${curL} | FOES: ${left}`, 374, 12);
-}
 
 menu();
 </script>
