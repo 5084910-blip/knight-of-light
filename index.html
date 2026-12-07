@@ -4,233 +4,145 @@
 <meta charset="UTF-8">
 <title>Knight of Light</title>
 <style>
-  body { background:#120b29; color:#fff; font:14px monospace; text-align:center; margin:20px; overflow-x:hidden }
-  canvas { width:760px; height:400px; image-rendering:pixelated; background:#141026; display:none; margin:auto; border:3px solid #7c4dff; cursor:crosshair }
-  .box { max-width:520px; margin:auto; background:#1a1238; border:2px solid #7c4dff; border-radius:12px; padding:16px }
-  button { background:#25194d; color:#fff; border:2px solid #7c4dff; padding:7px 12px; margin:3px; border-radius:8px; font:bold 12px monospace; cursor:pointer; transition:transform .12s ease, box-shadow .12s ease }
-  button:hover:not(:disabled) { transform:translateY(-2px); box-shadow:0 4px 10px rgba(124,77,255,.4) }
-  button:active:not(:disabled) { transform:scale(.92) translateY(1px) }
-  button:disabled { opacity:.35; cursor:not-allowed }
-  .shop { background:#120b29; border:1px solid #512da8; border-radius:8px; padding:10px; margin:10px 0 }
-  .spark { position:fixed; width:6px; height:6px; border-radius:50%; pointer-events:none; animation:pop .45s ease-out forwards; z-index:99 }
-  @keyframes pop { to { transform:translate(var(--dx), var(--dy)) scale(0); opacity:0 } }
+body{background:#120b29;color:#fff;font:14px monospace;text-align:center;margin:20px;overflow-x:hidden}
+canvas{width:760px;height:400px;image-rendering:pixelated;background:#141026;display:none;margin:auto;border:3px solid #7c4dff;cursor:crosshair}
+.box{max-width:500px;margin:auto;background:#1a1238;border:2px solid #7c4dff;border-radius:12px;padding:16px}
+button{background:#25194d;color:#fff;border:2px solid #7c4dff;padding:7px 11px;margin:3px;border-radius:8px;font:bold 12px monospace;cursor:pointer;transition:.1s}
+button:hover:not(:disabled){transform:translateY(-2px)}
+button:active:not(:disabled){transform:scale(.9)}
+button:disabled{opacity:.35;cursor:not-allowed}
+.shop{background:#120b29;border:1px solid #512da8;border-radius:8px;padding:10px;margin:10px 0}
+.spark{position:fixed;width:6px;height:6px;border-radius:50%;pointer-events:none;animation:pop .4s ease-out forwards}
+@keyframes pop{to{transform:translate(var(--x),var(--y)) scale(0);opacity:0}}
 </style>
 </head>
 <body>
 <div id="ui"></div>
 <canvas id="c" width="380" height="200"></canvas>
 <script>
-const ui = document.getElementById('ui'), c = document.getElementById('c'), ctx = c.getContext('2d');
-const K = {
-  fire: ['Fire Knight', '#ff5722', 1, 28, 210, 2.8],
-  elec: ['Electricity Knight', '#00e5ff', 4, 16, 130, 3.8],
-  shimmer: ['Shimmer Knight', '#ffd54f', 7, 18, 195, 3.3],
-  sun: ['Sun Knight', '#ff6d00', 12, 42, 280, 2.8],
-  soul: ['Soulfire Knight', '#2979ff', 18, 34, 175, 2.9]
+const ui=document.getElementById('ui'),c=document.getElementById('c'),ctx=c.getContext('2d');
+const K={
+  fire:['Fire Knight','#ff5722',1,28,210,2.8],
+  elec:['Electricity Knight','#00e5ff',4,16,130,3.8],
+  shimmer:['Shimmer Knight','#ffd54f',7,18,195,3.3],
+  sun:['Sun Knight','#ff6d00',12,42,280,2.8],
+  soul:['Soulfire Knight','#2979ff',18,34,175,2.9]
 };
-let kLvl = { fire: 1, elec: 1, shimmer: 1, sun: 1, soul: 1 };
-let stage = 1, crystals = 0, cur = 'fire', keys = {}, loop = 0, tickN = 0;
-let p, ens, blts, drops, fx = [], curL, spT, left;
+let kLvl={fire:1,elec:1,shimmer:1,sun:1,soul:1},stage=1,crystals=0,cur='fire',keys={},loop=0,t=0;
+let p,ens,blts,drops,fx=[],curL,spT,left;
 
-onblur = () => keys = {};
-onkeydown = onkeyup = e => keys[e.code] = e.type === 'keydown';
+onblur=()=>keys={};
+onkeydown=onkeyup=e=>keys[e.code]=e.type==='keydown';
 
-function burst(x, y, col = '#ffd54f') {
-  for (let i = 0; i < 8; i++) {
-    const s = document.createElement('div');
-    const a = (Math.PI * 2 * i) / 8, d = 18 + Math.random() * 18;
-    s.className = 'spark';
-    s.style.cssText = `left:${x - 3}px;top:${y - 3}px;background:${col};--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d}px`;
-    document.body.appendChild(s);
-    setTimeout(() => s.remove(), 460);
-  }
-}
-
-document.addEventListener('click', e => {
-  if (e.target.tagName === 'BUTTON' && !e.target.disabled) {
-    burst(e.clientX, e.clientY, e.target.style.borderColor || '#ffd54f');
+document.addEventListener('click',e=>{
+  if(e.target.tagName==='BUTTON'&&!e.target.disabled){
+    for(let i=0;i<8;i++){
+      const s=document.createElement('div'),a=i*.785,d=20+Math.random()*15;
+      s.className='spark';
+      s.style.cssText=`left:${e.clientX}px;top:${e.clientY}px;background:${e.target.style.borderColor||'#ffd54f'};--x:${Math.cos(a)*d}px;--y:${Math.sin(a)*d}px`;
+      document.body.appendChild(s);setTimeout(()=>s.remove(),400);
+    }
   }
 });
 
-c.addEventListener('mousedown', e => {
-  if (!p) return;
-  const r = c.getBoundingClientRect();
-  const gx = (e.clientX - r.left) * (c.width / r.width);
-  const gy = (e.clientY - r.top) * (c.height / r.height);
-  fx.push({ x: gx, y: gy, r: 2, life: 14, col: p.col });
-  if (!p.cd) {
-    p.cd = (cur === 'elec' || cur === 'shimmer') ? 13 : 18;
-    blts.push({ x: p.x + (p.dir > 0 ? 14 : -10), y: p.y + 6, vx: p.dir * 5.5, life: 45 });
-  }
+c.addEventListener('mousedown',e=>{
+  if(!p)return;
+  const r=c.getBoundingClientRect();
+  fx.push({x:(e.clientX-r.left)*(380/r.width),y:(e.clientY-r.top)*(200/r.height),r:2,l:12,col:p.col});
+  if(!p.cd){p.cd=(cur==='elec'||cur==='shimmer')?13:18;blts.push({x:p.x+(p.dir>0?14:-10),y:p.y+6,vx:p.dir*5.5,l:45});}
 });
 
-function stats(id) {
-  const [name, col, unlock, atk, hp, spd] = K[id], lv = kLvl[id] - 1;
-  return { name, col, unlock, atk: atk + lv * 8, hp: hp + lv * 30, spd: +(spd + lv * 0.12).toFixed(2), lv: kLvl[id] };
-}
+const stats=id=>{const[n,col,u,a,h,s]=K[id],v=kLvl[id]-1;return{n,col,u,atk:a+v*8,hp:h+v*30,spd:+(s+v*.12).toFixed(2),lv:kLvl[id]}};
+const btn=(txt,col,dis,fn)=>{const b=document.createElement('button');b.textContent=txt;b.style.borderColor=col;b.disabled=dis;if(fn)b.onclick=()=>setTimeout(fn,100);return b};
 
-function btn(text, col, disabled, fn) {
-  const b = document.createElement('button');
-  b.textContent = text;
-  b.style.borderColor = col;
-  b.disabled = disabled;
-  if (fn) b.onclick = () => setTimeout(fn, 110);
-  return b;
-}
-
-function menu(msg = '') {
-  cancelAnimationFrame(loop);
-  c.style.display = 'none';
-  ui.style.display = 'block';
-  ui.innerHTML = '';
-
-  const box = document.createElement('div');
-  box.className = 'box';
-  box.innerHTML = `<h2 style="color:#ffd54f;margin:0 0 8px">KNIGHT OF LIGHT</h2>` +
-    (msg ? `<div style="color:#00e5ff;margin-bottom:8px;font-weight:bold">${msg}</div>` : '') +
-    `<div style="color:#b39ddb;margin-bottom:8px">Max Stage: ${stage} | <span style="color:#e040fb">✦ Crystals: ${crystals}</span></div>`;
-
-  for (const id in K) {
-    const [name, col, unlock] = K[id], lock = stage < unlock;
-    const tag = kLvl[id] >= 10 ? 'MAX' : 'Lv.' + kLvl[id];
-    const b = btn(lock ? `${name} (Stg ${unlock})` : `${name} [${tag}]`, col, lock, () => { cur = id; menu(); });
-    if (cur === id) { b.style.background = col; b.style.color = '#120b29'; }
+function menu(msg=''){
+  cancelAnimationFrame(loop);c.style.display='none';ui.style.display='block';ui.innerHTML='';
+  const box=document.createElement('div');box.className='box';
+  box.innerHTML=`<h2 style="color:#ffd54f;margin:0 0 8px">KNIGHT OF LIGHT</h2>${msg?`<div style="color:#00e5ff;margin-bottom:8px">${msg}</div>`:''}<div style="color:#b39ddb;margin-bottom:8px">Stage: ${stage} | <span style="color:#e040fb">✦ Crystals: ${crystals}</span></div>`;
+  for(const id in K){
+    const[n,col,u]=K[id],lock=stage<u,b=btn(lock?`${n} (Stg ${u})`:`${n} [${kLvl[id]>=10?'MAX':'Lv.'+kLvl[id]}]`,col,lock,()=>{cur=id;menu()});
+    if(cur===id){b.style.background=col;b.style.color='#120b29'}
     box.appendChild(b);
   }
-
-  const s = stats(cur), cost = s.lv * 5;
-  const shop = document.createElement('div');
-  shop.className = 'shop';
-  shop.innerHTML = `<div style="margin-bottom:6px"><b style="color:${s.col}">${s.name} (Lv.${s.lv}/10)</b><br>ATK: ${s.atk} | HP: ${s.hp} | SPD: ${s.spd}</div>`;
-  shop.appendChild(s.lv >= 10
-    ? btn('MAX LEVEL (Lv.10)', '#ffd54f', true, null)
-    : btn(`LEVEL UP TO Lv.${s.lv + 1} (${cost} ✦)`, '#e040fb', crystals < cost, () => {
-        crystals -= cost; kLvl[cur]++; menu(`${s.name} reached Lv.${kLvl[cur]}!`);
-      })
-  );
+  const s=stats(cur),cost=s.lv*5,shop=document.createElement('div');shop.className='shop';
+  shop.innerHTML=`<div style="margin-bottom:6px"><b style="color:${s.col}">${s.n} (Lv.${s.lv}/10)</b><br>ATK: ${s.atk} | HP: ${s.hp} | SPD: ${s.spd}</div>`;
+  shop.appendChild(s.lv>=10?btn('MAX LEVEL','#ffd54f',true):btn(`UPGRADE (${cost} ✦)`,'#e040fb',crystals<cost,()=>{crystals-=cost;kLvl[cur]++;menu(`${s.n} Lv.${kLvl[cur]}!`)}));
   box.appendChild(shop);
-  box.appendChild(btn(`PLAY STAGE ${stage}`, '#69f0ae', false, () => start(stage)));
-
-  const tip = document.createElement('div');
-  tip.style.cssText = 'font-size:11px;color:#9575cd;margin-top:8px';
-  tip.textContent = 'WASD/Arrows: Move | Space or Click: Attack | Esc: Menu';
-  box.appendChild(tip);
+  box.appendChild(btn(`PLAY STAGE ${stage}`,'#69f0ae',false,()=>start(stage)));
   ui.appendChild(box);
 }
 
-function start(lvl) {
-  curL = lvl; ui.style.display = 'none'; c.style.display = 'block';
-  const s = stats(cur);
-  p = { x: 40, y: 100, col: s.col, atk: s.atk, hp: s.hp, max: s.hp, spd: s.spd, dir: 1, cd: 0, inv: 0, move: false };
-  ens = []; blts = []; drops = []; fx = []; left = 4 + lvl * 2; spT = 20;
-  loop = requestAnimationFrame(tick);
+function start(lvl){
+  curL=lvl;ui.style.display='none';c.style.display='block';
+  const s=stats(cur);
+  p={x:40,y:100,col:s.col,atk:s.atk,hp:s.hp,max:s.hp,spd:s.spd,dir:1,cd:0,inv:0,m:0};
+  ens=[];blts=[];drops=[];fx=[];left=4+lvl*2;spT=20;
+  loop=requestAnimationFrame(tick);
 }
 
-function tick() {
-  tickN++;
-  if (keys.Escape) { keys.Escape = false; return menu(); }
-
-  let dx = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0);
-  let dy = (keys.ArrowDown || keys.KeyS ? 1 : 0) - (keys.ArrowUp || keys.KeyW ? 1 : 0);
-  p.move = !!(dx || dy);
-  if (dx) p.dir = dx;
-  if (dx && dy) { dx *= 0.707; dy *= 0.707; }
-  p.x = Math.max(6, Math.min(362, p.x + dx * p.spd));
-  p.y = Math.max(22, Math.min(180, p.y + dy * p.spd));
-  if (p.cd > 0) p.cd--;
-  if (p.inv > 0) p.inv--;
-
-  if (keys.Space && !p.cd) {
-    p.cd = (cur === 'elec' || cur === 'shimmer') ? 13 : 18;
-    blts.push({ x: p.x + (p.dir > 0 ? 14 : -10), y: p.y + 6, vx: p.dir * 5.5, life: 45 });
+function tick(){
+  t++;if(keys.Escape){keys.Escape=0;return menu()}
+  let dx=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0),dy=(keys.ArrowDown||keys.KeyS?1:0)-(keys.ArrowUp||keys.KeyW?1:0);
+  p.m=!!(dx||dy);if(dx)p.dir=dx;if(dx&&dy){dx*=.707;dy*=.707}
+  p.x=Math.max(6,Math.min(362,p.x+dx*p.spd));p.y=Math.max(22,Math.min(180,p.y+dy*p.spd));
+  if(p.cd>0)p.cd--;if(p.inv>0)p.inv--;
+  if(keys.Space&&!p.cd){p.cd=(cur==='elec'||cur==='shimmer')?13:18;blts.push({x:p.x+(p.dir>0?14:-10),y:p.y+6,vx:p.dir*5.5,l:45})}
+  if(--spT<=0&&ens.length<left){
+    const w=curL>=2&&Math.random()<.4,hp=w?24+curL*14:34+curL*20;
+    ens.push({w,x:Math.random()<.5?0:366,y:22+Math.random()*158,hp,max:hp,spd:(.8+Math.min(1.2,curL*.08))*(w?1.6:1),dmg:(22+curL*6)+(w?8:0),val:w?2:1,dir:1});
+    spT=Math.max(25,75-curL*3);
   }
-
-  if (--spT <= 0 && ens.length < left) {
-    const wraith = curL >= 2 && Math.random() < 0.4;
-    const hp = wraith ? 24 + curL * 14 : 34 + curL * 20;
-    ens.push({
-      wraith, x: Math.random() < 0.5 ? 0 : 366, y: 22 + Math.random() * 158,
-      hp, max: hp, spd: (0.8 + Math.min(1.2, curL * 0.08)) * (wraith ? 1.6 : 1),
-      dmg: (22 + curL * 6) + (wraith ? 8 : 0), val: wraith ? 2 : 1, dir: 1
-    });
-    spT = Math.max(25, 75 - curL * 3);
-  }
-
-  blts = blts.filter(b => {
-    b.x += b.vx;
-    if (--b.life <= 0 || b.x < 0 || b.x > 380) return false;
-    const hit = ens.find(e => b.x < e.x + 14 && b.x + 10 > e.x && b.y < e.y + 16 && b.y + 5 > e.y);
-    if (hit) {
-      hit.hp -= p.atk; hit.x += b.vx > 0 ? 4 : -4;
-      fx.push({ x: b.x + 4, y: b.y + 2, r: 1, life: 8, col: '#fff' });
-      if (hit.hp <= 0) { drops.push({ x: hit.x + 5, y: hit.y + 6, val: hit.val }); ens.splice(ens.indexOf(hit), 1); left--; }
-      return false;
-    }
+  blts=blts.filter(b=>{
+    b.x+=b.vx;if(--b.l<=0||b.x<0||b.x>380)return false;
+    const h=ens.find(e=>b.x<e.x+14&&b.x+10>e.x&&b.y<e.y+16&&b.y+5>e.y);
+    if(h){h.hp-=p.atk;h.x+=b.vx>0?4:-4;fx.push({x:b.x+4,y:b.y+2,r:1,l:8,col:'#fff'});if(h.hp<=0){drops.push({x:h.x+5,y:h.y+6,val:h.val});ens.splice(ens.indexOf(h),1);left--}return false}
     return true;
   });
-
-  drops = drops.filter(cr => {
-    const dist = Math.hypot(p.x + 6 - cr.x, p.y + 8 - cr.y);
-    if (dist < 45) { const a = Math.atan2(p.y + 8 - cr.y, p.x + 6 - cr.x); cr.x += Math.cos(a) * 3.2; cr.y += Math.sin(a) * 3.2; }
-    if (dist < 12) { crystals += cr.val; return false; }
-    return true;
+  drops=drops.filter(cr=>{
+    const d=Math.hypot(p.x+6-cr.x,p.y+8-cr.y);
+    if(d<45){const a=Math.atan2(p.y+8-cr.y,p.x+6-cr.x);cr.x+=Math.cos(a)*3.2;cr.y+=Math.sin(a)*3.2}
+    if(d<12){crystals+=cr.val;return false}return true;
   });
-
-  fx = fx.filter(f => { f.r += 1.4; return --f.life > 0; });
-
-  for (const e of ens) {
-    const a = Math.atan2(p.y - e.y, p.x - e.x);
-    e.dir = Math.cos(a) >= 0 ? 1 : -1;
-    e.x += Math.cos(a) * e.spd; e.y += Math.sin(a) * e.spd;
-    if (!p.inv && p.x < e.x + 12 && p.x + 12 > e.x && p.y < e.y + 14 && p.y + 14 > e.y) {
-      p.hp -= e.dmg; p.inv = 35;
-      if (p.hp <= 0) return menu(`DEFEATED ON STAGE ${curL}`);
-    }
+  fx=fx.filter(f=>{f.r+=1.5;return--f.l>0});
+  for(const e of ens){
+    const a=Math.atan2(p.y-e.y,p.x-e.x);e.dir=Math.cos(a)>=0?1:-1;e.x+=Math.cos(a)*e.spd;e.y+=Math.sin(a)*e.spd;
+    if(!p.inv&&p.x<e.x+12&&p.x+12>e.x&&p.y<e.y+14&&p.y+14>e.y){p.hp-=e.dmg;p.inv=35;if(p.hp<=0)return menu(`DEFEATED ON STAGE ${curL}`)}
   }
-
-  if (left <= 0) {
-    drops.forEach(cr => crystals += cr.val);
-    if (curL === stage) stage++;
-    return menu(`STAGE ${curL} CLEARED!`);
-  }
-
-  draw();
-  loop = requestAnimationFrame(tick);
+  if(left<=0){drops.forEach(cr=>crystals+=cr.val);if(curL===stage)stage++;return menu(`STAGE ${curL} CLEARED!`)}
+  draw();loop=requestAnimationFrame(tick);
 }
 
-function draw() {
-  ctx.clearRect(0, 0, 380, 200);
-  ctx.strokeStyle = '#1f193d';
-  for (let g = 0; g < 380; g += 20) {
-    ctx.beginPath(); ctx.moveTo(g, 18); ctx.lineTo(g, 200); ctx.stroke();
-    if (g < 200) { ctx.beginPath(); ctx.moveTo(0, g + 18); ctx.lineTo(380, g + 18); ctx.stroke(); }
+function draw(){
+  ctx.clearRect(0,0,380,200);
+  ctx.strokeStyle='#1f193d';
+  for(let g=0;g<380;g+=20){ctx.beginPath();ctx.moveTo(g,18);ctx.lineTo(g,200);ctx.stroke();if(g<200){ctx.beginPath();ctx.moveTo(0,g+18);ctx.lineTo(380,g+18);ctx.stroke()}}
+  drops.forEach((cr,i)=>{const cx=Math.round(cr.x),cy=Math.round(cr.y+Math.sin(t*.25+i));ctx.fillStyle='#aa00ff';ctx.fillRect(cx-2,cy-2,5,5);ctx.fillStyle='#fff';ctx.fillRect(cx-1,cy-1,2,2)});
+  ens.forEach(e=>{
+    const x=Math.round(e.x),y=Math.round(e.y+(e.w?Math.sin(t*.2+e.x)*1.5:0)),s=Math.floor(t/6)%2;
+    ctx.fillStyle=e.w?'#00838f':'#4a148c';ctx.fillRect(x+2,y+2,10,11);
+    ctx.fillStyle=e.w?'#00acc1':'#9c27b0';ctx.fillRect(x+2,e.w?y+12+s:y-1,3,3);ctx.fillRect(x+9,e.w?y+12+(1-s):y-1,3,3);
+    ctx.fillStyle=e.w?'#84ffff':'#ff1744';const ex=e.dir>0?x+5:x+3;ctx.fillRect(ex,y+4,2,2);ctx.fillRect(ex+4,y+4,2,2);
+    ctx.fillRect(x,y-4,14*(e.hp/e.max),2);
+  });
+  if(p.inv%4<2){
+    const x=Math.round(p.x),s=p.m?Math.floor(t/5)%2:0,y=Math.round(p.y)+s;
+    ctx.fillStyle='#311b92';ctx.fillRect(p.dir>0?x:x+9,y+5,4,8);
+    ctx.fillStyle='#546e7a';ctx.fillRect(x+3,y+12-s,3,4);ctx.fillRect(x+8,y+11+s,3,4);
+    ctx.fillStyle='#eceff1';ctx.fillRect(x+2,y+1,10,11);
+    ctx.fillStyle=p.col;ctx.fillRect(x+5,y+7,4,4);ctx.fillRect(p.dir>0?x+2:x+8,y-1,4,2);
+    ctx.fillStyle='#120b29';ctx.fillRect(p.dir>0?x+5:x+2,y+3,7,2);
+    ctx.fillStyle=p.col;ctx.fillRect(p.dir>0?x+7:x+3,y+3,4,2);
+    ctx.fillRect(p.dir>0?x+12:x-2,p.cd>10?y+6:y+2,p.cd>10?6:2,p.cd>10?2:6);
   }
-
-  drops.forEach((cr, i) => {
-    const cx = Math.round(cr.x), cy = Math.round(cr.y + Math.sin(tickN * 0.25 + i));
-    ctx.fillStyle = '#aa00ff'; ctx.fillRect(cx - 2, cy - 2, 5, 5);
-    ctx.fillStyle = '#f3e5f5'; ctx.fillRect(cx - 1, cy - 1, 2, 2);
-  });
-
-  ens.forEach(e => {
-    const x = Math.round(e.x), y = Math.round(e.y + (e.wraith ? Math.sin(tickN * 0.2 + e.x) * 1.5 : 0));
-    const step = Math.floor(tickN / 6) % 2;
-    ctx.fillStyle = e.wraith ? '#00838f' : '#4a148c';
-    ctx.fillRect(x + 2, y + 2, 10, 11);
-    ctx.fillStyle = e.wraith ? '#00acc1' : '#9c27b0';
-    ctx.fillRect(x + 2, e.wraith ? y + 12 + step : y - 1, 3, 3);
-    ctx.fillRect(x + 9, e.wraith ? y + 12 + (1 - step) : y - 1, 3, 3);
-    ctx.fillStyle = e.wraith ? '#84ffff' : '#ff1744';
-    const ex = e.dir > 0 ? x + 5 : x + 3;
-    ctx.fillRect(ex, y + 4, 2, 2); ctx.fillRect(ex + 4, y + 4, 2, 2);
-    ctx.fillRect(x, y - 4, 14 * (e.hp / e.max), 2);
-  });
-
-  if (p.inv % 4 < 2) {
-    const x = Math.round(p.x), step = p.move ? Math.floor(tickN / 5) % 2 : 0, y = Math.round(p.y) + step;
-    ctx.fillStyle = '#311b92'; ctx.fillRect(p.dir > 0 ? x : x + 9, y + 5, 4, 8);
-    ctx.fillStyle = '#546e7a'; ctx.fillRect(x + 3, y + 12 - step, 3, 4); ctx.fillRect(x + 8, y + 11 + step, 3, 4);
-    ctx.fillStyle = '#eceff1'; ctx.fillRect(x + 2, y + 1, 10, 11);
+  blts.forEach(b=>{ctx.fillStyle=p.col;ctx.fillRect(b.x,b.y,10,4);ctx.fillStyle='#fff';ctx.fillRect(b.x+2,b.y+1,6,2)});
+  fx.forEach(f=>{ctx.strokeStyle=f.col;ctx.globalAlpha=f.l/12;ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,6.28);ctx.stroke();ctx.globalAlpha=1});
+  ctx.fillStyle='#1a1238';ctx.fillRect(0,0,380,18);
+  ctx.fillStyle='#311b92';ctx.fillRect(6,5,75,8);
+  ctx.fillStyle=p.col;ctx.fillRect(6,5,Math.max(0,75*(p.hp/p.max)),8);
+  ctx.fillStyle='#fff';ctx.font='10px monospace';ctx.textAlign='left';ctx.fillText(`HP ${Math.max(0,p.hp)}/${p.max}`,86,12);
+  ctx.fillStyle='#e040fb';ctx.fillText(`✦ ${crystals}`,180,12);
+  ctx.fillStyle='#fff';ctx.textAlign='right';ctx.fillText(`STG ${curL} | FOES: ${left}`,374,12);
+}
 
 menu();
 </script>
