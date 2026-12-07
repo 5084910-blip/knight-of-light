@@ -22,11 +22,11 @@
 <script>
 const ui = document.getElementById('ui'), c = document.getElementById('c'), ctx = c.getContext('2d');
 const K = {
-  fire:    ['Fire Knight',        '#ff5722', 1,  28, 210, 2.8],
-  elec:    ['Electricity Knight', '#00e5ff', 4,  16, 130, 3.8],
-  shimmer: ['Shimmer Knight',     '#ffd54f', 7,  18, 195, 3.3],
-  sun:     ['Sun Knight',         '#ff6d00', 12, 42, 280, 2.8],
-  soul:    ['Soulfire Knight',    '#2979ff', 18, 34, 175, 2.9]
+  fire: ['Fire Knight', '#ff5722', 1, 28, 210, 2.8],
+  elec: ['Electricity Knight', '#00e5ff', 4, 16, 130, 3.8],
+  shimmer: ['Shimmer Knight', '#ffd54f', 7, 18, 195, 3.3],
+  sun: ['Sun Knight', '#ff6d00', 12, 42, 280, 2.8],
+  soul: ['Soulfire Knight', '#2979ff', 18, 34, 175, 2.9]
 };
 let kLvl = { fire: 1, elec: 1, shimmer: 1, sun: 1, soul: 1 };
 let stage = 1, crystals = 0, cur = 'fire', keys = {}, loop = 0, tickN = 0;
