@@ -263,7 +263,6 @@ function draw(){
     ctx.fillStyle=p.col;ctx.fillRect(p.dir>0?x+12:x-3,p.cd>10?y+5:y,p.cd>10?7:2,p.cd>10?4:7);
   }
 
-  // Distinct Knight Projectiles
   blts.forEach(b=>{
     ctx.fillStyle=p.col;
     if(b.k==='elec'){
@@ -281,7 +280,6 @@ function draw(){
     }
   });
 
-  // Distinct Dragon Projectiles
   eblts.forEach(b=>{
     if(b.k==='wing'){
       ctx.strokeStyle='#00e5ff';ctx.lineWidth=3;
@@ -292,7 +290,6 @@ function draw(){
     }
   });
 
-  // Combat Effects (Bolts, Meteor Beams, Dragon X-Slash, Sparks)
   fx.forEach(f=>{
     ctx.globalAlpha=f.l/20;
     if(f.dot){ctx.fillStyle=f.col;ctx.fillRect(f.x,f.y,2,2)}
@@ -304,11 +301,9 @@ function draw(){
       ctx.fillStyle='rgba(255,109,0,.35)';ctx.fillRect(f.x-6,28,12,f.y-28);
       ctx.strokeStyle='#ffd54f';ctx.lineWidth=2;ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,6.28);ctx.stroke();ctx.lineWidth=1;
     }else if(f.slash){
-
-}
-
-menu();
+      ctx.strokeStyle='#ff1744';ctx.lineWidth=4;
+      ctx.beginPath();ctx.moveTo(f.x-16,f.y-16);ctx.lineTo(f.x+16,f.y+16);
+      menu();
 </script>
 </body>
 </html>
-  
