@@ -149,7 +149,7 @@ function tick(){
     if(h){h.x+=b.vx>0?3:-3;fx.push({x:b.x+4,y:b.y+2,r:1,l:8,col:'#fff'});p.sup=Math.min(100,p.sup+12);hit(h,b.dmg||p.atk);return!!b.p}
     return true;
   });
-    ctx.fillStyle='#fff';ctx.fillText(`SHADOW DRAGON: ${Math.max(0,boss.hp)} / ${boss.max}`,W/2,23);
+
   }
 }
 
