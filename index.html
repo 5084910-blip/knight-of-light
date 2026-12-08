@@ -55,7 +55,8 @@ const save=()=>localStorage.setItem('kol_save',JSON.stringify({lvl,stage,gems,cu
 const resize=()=>{H=260;W=Math.max(360,Math.round(H*(innerWidth/innerHeight)));c.width=W;c.height=H};
 onresize=resize;resize();
 onblur=()=>keys={};
-onkeydown=e=>{
+onkeydown=e=>{if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();keys[e.code]=true;if((e.code==='KeyP'||e.code==='Escape')&&c.style.display==='block'){pause=!pause;if(!pause)loop=requestAnimationFrame(tick)}};
+
   keys[e.code]=true;
   if((e.code==='KeyP'||e.code==='Escape')&&c.style.display==='block'){pause=!pause;if(!pause)loop=requestAnimationFrame(tick)}
   if(e.code==='KeyE'&&c.style.display==='block'&&!pause&&p&&p.sup>=100)useSuper();
