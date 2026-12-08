@@ -148,8 +148,8 @@ function tick(){
   if(keys.Space&&!p.cd){p.cd=cur==='elec'||cur==='shimmer'?13:18;blts.push({x:p.x+(p.dir>0?14:-10),y:p.y+6,vx:p.dir*6,vy:0,l:65})}
   if(!boss&&--spT<=0&&ens.length<left){
     const w=curL>=2&&Math.random()<.35,hp=w?18+curL*8:24+curL*11;
-}
-
+   }
+  
 menu();
 </script>
 </body>
